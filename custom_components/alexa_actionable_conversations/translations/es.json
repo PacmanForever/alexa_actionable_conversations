@@ -2,17 +2,36 @@
   "config": {
     "step": {
       "user": {
-        "title": "Crear una conversación",
-        "description": "Define un disparador de Home Assistant, la pregunta de sí/no, cómo iniciar Alexa y las acciones para cada respuesta.",
+        "title": "Detalles de la conversación",
+        "description": "Elige un nombre, el método para iniciar Alexa y si la conversación está activada.",
         "data": {
           "name": "Nombre de la conversación",
-          "triggers": "Disparador",
-          "question": "Pregunta",
-          "transport": "Integración para iniciar Alexa",
+          "enabled": "Activar conversación",
+          "transport": "Integración para iniciar Alexa"
+        }
+      },
+      "alexa": {
+        "title": "Configuración de Alexa",
+        "description": "Introduce los datos de la integración de Alexa seleccionada.",
+        "data": {
           "alexa_entity_id": "Alexa Media Player",
           "skill_id": "ID de la skill Alexa Actionable Notifications",
           "device_id": "Dispositivo Alexa",
-          "invocation_name": "Nombre de invocación de la skill",
+          "invocation_name": "Nombre de invocación de la skill"
+        }
+      },
+      "question": {
+        "title": "Disparador y pregunta",
+        "description": "Elige cuándo se iniciará la conversación y qué preguntará Alexa.",
+        "data": {
+          "triggers": "Disparador",
+          "question": "Pregunta"
+        }
+      },
+      "actions": {
+        "title": "Acciones de respuesta",
+        "description": "Elige las acciones que se ejecutarán para cada respuesta.",
+        "data": {
           "yes_actions": "Acción si la respuesta es sí",
           "no_actions": "Acción si la respuesta es no"
         }
@@ -28,17 +47,49 @@
   "options": {
     "step": {
       "init": {
-        "title": "Editar conversación",
-        "description": "Modifica la conversación. Al guardarla, se recargarán el disparador y las acciones.",
+        "title": "Configuración de la integración",
+        "menu_options": {
+          "conversation": "Editar conversación",
+          "alexa_settings": "Configuración general de Alexa"
+        }
+      },
+      "conversation": {
+        "title": "Detalles de la conversación",
+        "description": "Elige un nombre, el método para iniciar Alexa y si la conversación está activada.",
         "data": {
           "name": "Nombre de la conversación",
-          "triggers": "Disparador",
-          "question": "Pregunta",
-          "transport": "Integración para iniciar Alexa",
+          "enabled": "Activar conversación",
+          "transport": "Integración para iniciar Alexa"
+        }
+      },
+      "alexa": {
+        "title": "Configuración de Alexa",
+        "description": "Introduce los datos de la integración de Alexa seleccionada.",
+        "data": {
           "alexa_entity_id": "Alexa Media Player",
-          "skill_id": "ID de la skill Alexa Actionable Notifications",
           "device_id": "Dispositivo Alexa",
-          "invocation_name": "Nombre de invocación de la skill",
+          "invocation_name": "Nombre de invocación de la skill"
+        }
+      },
+      "alexa_settings": {
+        "title": "Configuración general de Alexa",
+        "description": "Define el ID de la skill compartido por las conversaciones de Alexa Media Player.",
+        "data": {
+          "skill_id": "ID de la skill Alexa Actionable Notifications"
+        }
+      },
+      "question": {
+        "title": "Disparador y pregunta",
+        "description": "Elige cuándo se iniciará la conversación y qué preguntará Alexa.",
+        "data": {
+          "triggers": "Disparador",
+          "question": "Pregunta"
+        }
+      },
+      "actions": {
+        "title": "Acciones de respuesta",
+        "description": "Elige las acciones que se ejecutarán para cada respuesta.",
+        "data": {
           "yes_actions": "Acción si la respuesta es sí",
           "no_actions": "Acción si la respuesta es no"
         }

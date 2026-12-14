@@ -1,5 +1,11 @@
 # Alexa Actionable Conversations changelog
 
+## 0.2.0
+
+- Split conversation setup and editing into four focused steps.
+- Add an option to disable and re-enable a conversation.
+- Add shared Alexa Media Player skill ID settings.
+
 ## 0.1.1
 
 - Fix yes/no response handling by correlating Alexa responses with the event ID provided by the skill.

@@ -20,6 +20,7 @@ from homeassistant.helpers.template import Template
 from .const import (
     CONF_ALEXA_ENTITY_ID,
     CONF_DEVICE_ID,
+    CONF_ENABLED,
     CONF_INVOCATION_NAME,
     CONF_NAME,
     CONF_NO_ACTIONS,
@@ -265,6 +266,11 @@ async def async_setup_entry(
 ) -> bool:
     """Set up a configured conversation."""
     config = {**entry.data, **entry.options}
+    if not config.get(CONF_ENABLED, True):
+        _LOGGER.debug("Conversation %s is disabled", entry.title)
+        entry.async_on_unload(entry.add_update_listener(_async_update_listener))
+        return True
+
     config[CONF_TRIGGERS] = await trigger.async_validate_trigger_config(
         hass, config[CONF_TRIGGERS]
     )

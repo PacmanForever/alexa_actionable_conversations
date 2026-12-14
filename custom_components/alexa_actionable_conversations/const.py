@@ -3,6 +3,7 @@
 DOMAIN = "alexa_actionable_conversations"
 
 CONF_NAME = "name"
+CONF_ENABLED = "enabled"
 CONF_TRIGGERS = "triggers"
 CONF_QUESTION = "question"
 CONF_TRANSPORT = "transport"

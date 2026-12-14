@@ -2,17 +2,36 @@
   "config": {
     "step": {
       "user": {
-        "title": "Create a conversation",
-        "description": "Set a Home Assistant trigger, the yes/no question, Alexa launch details, and the actions for each response.",
+        "title": "Conversation details",
+        "description": "Choose a name, Alexa launch method, and whether this conversation is enabled.",
         "data": {
           "name": "Conversation name",
-          "triggers": "Trigger",
-          "question": "Question",
-          "transport": "Alexa launch integration",
+          "enabled": "Enable conversation",
+          "transport": "Alexa launch integration"
+        }
+      },
+      "alexa": {
+        "title": "Alexa settings",
+        "description": "Enter the settings for the selected Alexa launch integration.",
+        "data": {
           "alexa_entity_id": "Alexa Media Player",
           "skill_id": "Alexa Actionable Notifications skill ID",
           "device_id": "Alexa device",
-          "invocation_name": "Skill invocation name",
+          "invocation_name": "Skill invocation name"
+        }
+      },
+      "question": {
+        "title": "Trigger and question",
+        "description": "Choose when the conversation should start and what Alexa should ask.",
+        "data": {
+          "triggers": "Trigger",
+          "question": "Question"
+        }
+      },
+      "actions": {
+        "title": "Response actions",
+        "description": "Choose the actions to run for each answer.",
+        "data": {
           "yes_actions": "Action when the answer is yes",
           "no_actions": "Action when the answer is no"
         }
@@ -28,17 +47,49 @@
   "options": {
     "step": {
       "init": {
-        "title": "Edit conversation",
-        "description": "Update this conversation. Saving reloads its trigger and response actions.",
+        "title": "Integration settings",
+        "menu_options": {
+          "conversation": "Edit conversation",
+          "alexa_settings": "Alexa general settings"
+        }
+      },
+      "conversation": {
+        "title": "Conversation details",
+        "description": "Choose a name, Alexa launch method, and whether this conversation is enabled.",
         "data": {
           "name": "Conversation name",
-          "triggers": "Trigger",
-          "question": "Question",
-          "transport": "Alexa launch integration",
+          "enabled": "Enable conversation",
+          "transport": "Alexa launch integration"
+        }
+      },
+      "alexa": {
+        "title": "Alexa settings",
+        "description": "Enter the settings for the selected Alexa launch integration.",
+        "data": {
           "alexa_entity_id": "Alexa Media Player",
-          "skill_id": "Alexa Actionable Notifications skill ID",
           "device_id": "Alexa device",
-          "invocation_name": "Skill invocation name",
+          "invocation_name": "Skill invocation name"
+        }
+      },
+      "alexa_settings": {
+        "title": "Alexa general settings",
+        "description": "Set the skill ID shared by Alexa Media Player conversations.",
+        "data": {
+          "skill_id": "Alexa Actionable Notifications skill ID"
+        }
+      },
+      "question": {
+        "title": "Trigger and question",
+        "description": "Choose when the conversation should start and what Alexa should ask.",
+        "data": {
+          "triggers": "Trigger",
+          "question": "Question"
+        }
+      },
+      "actions": {
+        "title": "Response actions",
+        "description": "Choose the actions to run for each answer.",
+        "data": {
           "yes_actions": "Action when the answer is yes",
           "no_actions": "Action when the answer is no"
         }

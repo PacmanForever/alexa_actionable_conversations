@@ -51,6 +51,8 @@ Copy `custom_components/alexa_actionable_conversations` into the `custom_compone
 4. Configure the yes and optional no actions in the visual action editors.
 5. Save. The conversation starts when its trigger fires. Edit or remove it from the integration's options.
 
+The Alexa Media Player skill ID is shared integration configuration. Set it during initial setup, then update it later under **Options > Alexa general settings**.
+
 The MVP supports one configured conversation because Alexa Actionable Notifications uses a single shared question state. If several triggers fire while a question is waiting for an answer, the integration queues them and starts the next question after the current response or timeout.
 
 Questions are limited by the 255-character state expected by Alexa Actionable Notifications. A question that exceeds the limit is not launched and creates a Home Assistant notification. Questions may use Home Assistant templates and receive the trigger variables.

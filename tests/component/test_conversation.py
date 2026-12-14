@@ -7,6 +7,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.alexa_actionable_conversations.const import (
     CONF_DEVICE_ID,
+    CONF_ENABLED,
     CONF_NAME,
     CONF_NO_ACTIONS,
     CONF_QUESTION,
@@ -20,6 +21,50 @@ from custom_components.alexa_actionable_conversations.const import (
     RESPONSE_YES,
     TRANSPORT_ALEXA_DEVICES,
 )
+
+
+async def test_disabled_conversation_does_not_start(hass) -> None:
+    """Keep disabled conversations idle, then start when enabled in options."""
+    launches = []
+    hass.services.async_register(
+        "alexa_devices",
+        "send_text_command",
+        lambda call: launches.append(call.data),
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Doorbell",
+        data={
+            CONF_NAME: "Doorbell",
+            CONF_ENABLED: False,
+            CONF_TRIGGERS: [{"platform": "event", "event_type": "doorbell"}],
+            CONF_QUESTION: "Should I turn on the light?",
+            CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES,
+            CONF_DEVICE_ID: "alexa-device",
+            "invocation_name": "actionable notifications",
+            CONF_YES_ACTIONS: [],
+            CONF_NO_ACTIONS: [],
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.LOADED
+
+    hass.bus.async_fire("doorbell")
+    await hass.async_block_till_done()
+
+    assert hass.states.get(INPUT_TEXT_ENTITY) is None
+
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_ENABLED: True}
+    )
+    await hass.async_block_till_done()
+    hass.bus.async_fire("doorbell")
+    await hass.async_block_till_done()
+
+    assert len(launches) == 1
+    assert hass.states.get(INPUT_TEXT_ENTITY) is not None
+    await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_event_trigger_launches_question_and_runs_yes_action(hass) -> None:
