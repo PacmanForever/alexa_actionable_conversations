@@ -1,5 +1,9 @@
 # Alexa Actionable Conversations changelog
 
+## 0.2.2
+
+- Preserve existing conversation values throughout the multi-step edit flow.
+
 ## 0.2.1
 
 - Move the Alexa Media Player skill ID to shared integration settings instead of the conversation setup flow.

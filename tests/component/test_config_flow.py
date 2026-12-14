@@ -34,6 +34,14 @@ def _schema_fields(schema) -> set[str]:
     return {key.schema for key in schema.schema}
 
 
+def _schema_defaults(schema) -> dict[str, object]:
+    """Return defaults from a Home Assistant form schema."""
+    return {
+        key.schema: key.default() if callable(key.default) else key.default
+        for key in schema.schema
+    }
+
+
 async def test_user_flow_creates_conversation(hass) -> None:
     """Create a conversation through the four setup steps."""
     result = await hass.config_entries.flow.async_init(
@@ -167,6 +175,7 @@ async def test_options_flow_edits_conversation(hass) -> None:
             CONF_YES_ACTIONS: [],
             CONF_NO_ACTIONS: [],
         },
+        options={CONF_SKILL_ID: "shared-skill-id"},
     )
     entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
@@ -175,6 +184,7 @@ async def test_options_flow_edits_conversation(hass) -> None:
         result["flow_id"], {"next_step_id": "conversation"}
     )
     assert result["step_id"] == "conversation"
+    assert _schema_defaults(result["data_schema"])[CONF_NAME] == "Front door"
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {
@@ -184,6 +194,9 @@ async def test_options_flow_edits_conversation(hass) -> None:
         },
     )
     assert result["step_id"] == "alexa"
+    alexa_defaults = _schema_defaults(result["data_schema"])
+    assert alexa_defaults[CONF_DEVICE_ID] == "alexa-device"
+    assert alexa_defaults[CONF_INVOCATION_NAME] == "actionable notifications"
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {
@@ -191,6 +204,11 @@ async def test_options_flow_edits_conversation(hass) -> None:
             CONF_INVOCATION_NAME: "actionable notifications",
         },
     )
+    question_defaults = _schema_defaults(result["data_schema"])
+    assert question_defaults[CONF_TRIGGERS] == [
+        {"platform": "event", "event_type": "doorbell"}
+    ]
+    assert question_defaults[CONF_QUESTION] == "Turn on the light?"
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {
@@ -208,7 +226,11 @@ async def test_options_flow_edits_conversation(hass) -> None:
 
     assert result["type"] == "create_entry"
     assert result["data"][CONF_QUESTION] == "Should I turn on the light?"
+    assert result["data"][CONF_TRIGGERS] == [
+        {"platform": "event", "event_type": "doorbell"}
+    ]
     assert result["data"][CONF_ENABLED] is False
+    assert result["data"][CONF_SKILL_ID] == "shared-skill-id"
     assert entry.title == "Entry alarm"
 
 

@@ -226,7 +226,6 @@ class _ConversationFlow:
                 self._conversation_data.pop(CONF_INVOCATION_NAME, None)
             else:
                 self._conversation_data.pop(CONF_ALEXA_ENTITY_ID, None)
-                self._conversation_data.pop(CONF_SKILL_ID, None)
             return await self.async_step_question()
         return self.async_show_form(
             step_id="alexa",
@@ -350,7 +349,7 @@ class AlexaActionableConversationsOptionsFlow(
                     data_schema=_basic_schema({**defaults, **user_input}),
                     errors=errors,
                 )
-            self._conversation_data = dict(user_input)
+            self._conversation_data = {**defaults, **user_input}
             self._conversation_data.setdefault(CONF_ENABLED, True)
             return await self.async_step_alexa()
         self._conversation_data = defaults
