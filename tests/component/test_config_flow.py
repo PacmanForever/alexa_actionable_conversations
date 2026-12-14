@@ -130,17 +130,7 @@ def test_schemas_use_saved_values_and_only_show_selected_transport() -> None:
             CONF_SKILL_ID: "skill-id",
         }
     )
-    assert _schema_fields(media_schema) == {CONF_ALEXA_ENTITY_ID, CONF_SKILL_ID}
-    assert _schema_fields(
-        _transport_schema(
-            {
-                CONF_TRANSPORT: "alexa_media",
-                CONF_ALEXA_ENTITY_ID: "media_player.echo",
-                CONF_SKILL_ID: "skill-id",
-            },
-            include_skill_id=False,
-        )
-    ) == {CONF_ALEXA_ENTITY_ID}
+    assert _schema_fields(media_schema) == {CONF_ALEXA_ENTITY_ID}
 
 
 async def test_only_one_conversation_is_allowed_in_mvp(hass) -> None:
@@ -247,6 +237,27 @@ async def test_global_alexa_skill_id_can_be_configured(hass) -> None:
 
     assert result["type"] == "create_entry"
     assert result["data"][CONF_SKILL_ID] == "shared-skill-id"
+
+
+async def test_global_alexa_skill_id_is_required(hass) -> None:
+    """Do not save an empty shared Alexa skill ID."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Front door",
+        data={CONF_NAME: "Front door"},
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "alexa_settings"}
+    )
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SKILL_ID: " "}
+    )
+
+    assert result["step_id"] == "alexa_settings"
+    assert result["errors"] == {CONF_SKILL_ID: "required"}
 
 
 async def test_options_update_reloads_entry(hass) -> None:

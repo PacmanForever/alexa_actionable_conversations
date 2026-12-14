@@ -77,7 +77,6 @@ async def test_validation_reports_missing_fields(hass) -> None:
         CONF_QUESTION: "required",
         CONF_TRIGGERS: "required",
         CONF_ALEXA_ENTITY_ID: "required",
-        CONF_SKILL_ID: "required",
     }
 
 
@@ -160,6 +159,25 @@ async def test_alexa_media_player_launch(hass) -> None:
         "media_content_id": "amzn1.ask.skill.example",
         "entity_id": "media_player.echo",
     }
+
+
+async def test_alexa_media_player_launch_requires_shared_skill_id(hass) -> None:
+    """Explain where to configure the shared skill ID when it is missing."""
+    config = _config(
+        **{
+            CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA,
+            CONF_ALEXA_ENTITY_ID: "media_player.echo",
+            CONF_SKILL_ID: "",
+        }
+    )
+    conversation = _Conversation(hass, _entry(**config), config)
+
+    try:
+        await conversation.async_launch(None)
+    except HomeAssistantError as err:
+        assert "Alexa general settings" in str(err)
+    else:
+        raise AssertionError("Expected missing shared skill ID to fail")
 
 
 async def test_unsupported_launch_transport_raises(hass) -> None:

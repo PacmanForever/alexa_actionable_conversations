@@ -60,33 +60,26 @@ def _basic_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-def _transport_schema(
-    defaults: dict[str, Any], include_skill_id: bool = True
-) -> vol.Schema:
+def _transport_schema(defaults: dict[str, Any]) -> vol.Schema:
     """Create the Alexa settings schema for the selected transport."""
     if defaults.get(CONF_TRANSPORT) == TRANSPORT_ALEXA_MEDIA:
-        fields: dict[Any, Any] = {
-            vol.Required(
-                CONF_ALEXA_ENTITY_ID,
-                default=defaults.get(CONF_ALEXA_ENTITY_ID),
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    filter=[
-                        {
-                            "integration": "alexa_media",
-                            "domain": "media_player",
-                        }
-                    ]
-                )
-            )
-        }
-        if include_skill_id:
-            fields[
+        return vol.Schema(
+            {
                 vol.Required(
-                    CONF_SKILL_ID, default=defaults.get(CONF_SKILL_ID, "")
+                    CONF_ALEXA_ENTITY_ID,
+                    default=defaults.get(CONF_ALEXA_ENTITY_ID),
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        filter=[
+                            {
+                                "integration": "alexa_media",
+                                "domain": "media_player",
+                            }
+                        ]
+                    )
                 )
-            ] = selector.TextSelector()
-        return vol.Schema(fields)
+            }
+        )
     return vol.Schema(
         {
             vol.Required(
@@ -154,8 +147,6 @@ def _validate_transport(user_input: dict[str, Any]) -> dict[str, str]:
     if transport == TRANSPORT_ALEXA_MEDIA:
         if not user_input.get(CONF_ALEXA_ENTITY_ID):
             errors[CONF_ALEXA_ENTITY_ID] = "required"
-        if not (user_input.get(CONF_SKILL_ID) or "").strip():
-            errors[CONF_SKILL_ID] = "required"
     elif transport == TRANSPORT_ALEXA_DEVICES:
         if not user_input.get(CONF_DEVICE_ID):
             errors[CONF_DEVICE_ID] = "required"
@@ -215,23 +206,18 @@ class _ConversationFlow:
     """Shared multi-step flow for creating or editing a conversation."""
 
     _conversation_data: dict[str, Any]
-    _include_skill_id = True
 
     async def async_step_alexa(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.FlowResult:
         """Configure the selected Alexa transport."""
         defaults = {**self._conversation_data, **(user_input or {})}
-        include_skill_id = self._include_skill_id or (
-            defaults.get(CONF_TRANSPORT) == TRANSPORT_ALEXA_MEDIA
-            and not defaults.get(CONF_SKILL_ID)
-        )
         if user_input is not None:
             errors = _validate_transport(defaults)
             if errors:
                 return self.async_show_form(
                     step_id="alexa",
-                    data_schema=_transport_schema(defaults, include_skill_id),
+                    data_schema=_transport_schema(defaults),
                     errors=errors,
                 )
             self._conversation_data.update(user_input)
@@ -240,12 +226,11 @@ class _ConversationFlow:
                 self._conversation_data.pop(CONF_INVOCATION_NAME, None)
             else:
                 self._conversation_data.pop(CONF_ALEXA_ENTITY_ID, None)
-                if self._include_skill_id:
-                    self._conversation_data.pop(CONF_SKILL_ID, None)
+                self._conversation_data.pop(CONF_SKILL_ID, None)
             return await self.async_step_question()
         return self.async_show_form(
             step_id="alexa",
-            data_schema=_transport_schema(defaults, include_skill_id),
+            data_schema=_transport_schema(defaults),
         )
 
     async def async_step_question(
@@ -343,8 +328,6 @@ class AlexaActionableConversationsOptionsFlow(
 ):
     """Edit a configured conversation."""
 
-    _include_skill_id = False
-
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.FlowResult:
@@ -389,6 +372,12 @@ class AlexaActionableConversationsOptionsFlow(
             }
         )
         if user_input is not None:
+            if not (user_input.get(CONF_SKILL_ID) or "").strip():
+                return self.async_show_form(
+                    step_id="alexa_settings",
+                    data_schema=schema,
+                    errors={CONF_SKILL_ID: "required"},
+                )
             options = {**self.config_entry.options, **user_input}
             return self.async_create_entry(title="", data=options)
         return self.async_show_form(

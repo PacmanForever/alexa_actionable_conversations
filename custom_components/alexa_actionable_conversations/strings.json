@@ -15,7 +15,6 @@
         "description": "Enter the settings for the selected Alexa launch integration.",
         "data": {
           "alexa_entity_id": "Alexa Media Player",
-          "skill_id": "Alexa Actionable Notifications skill ID",
           "device_id": "Alexa device",
           "invocation_name": "Skill invocation name"
         }

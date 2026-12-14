@@ -161,6 +161,11 @@ class _Conversation:
     async def async_launch(self, context: Context | None) -> None:
         """Launch the configured Alexa Actionable Notifications skill."""
         if self.config[CONF_TRANSPORT] == TRANSPORT_ALEXA_MEDIA:
+            if not (self.config.get(CONF_SKILL_ID) or "").strip():
+                raise HomeAssistantError(
+                    "Set the shared Alexa Actionable Notifications skill ID "
+                    "under the integration's Alexa general settings."
+                )
             await self.hass.services.async_call(
                 "media_player",
                 media_player.SERVICE_PLAY_MEDIA,

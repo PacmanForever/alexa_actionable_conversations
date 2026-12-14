@@ -19,10 +19,27 @@ Create Home Assistant conversations in the UI using [Alexa Actionable Notificati
 - Home Assistant 2026.6.0 or newer.
 - [Alexa Actionable Notifications](https://github.com/keatontaylor/alexa-actions) installed and fully configured, including its Alexa skill and backend. This integration will not work until that setup is complete.
 - One supported Alexa launch method:
-  - **Alexa Media Player**: select an Alexa Media Player entity and provide the skill ID.
-  - **Alexa Devices**: select an Alexa device and provide the skill invocation name.
+  - **Alexa Media Player**: install and configure the Alexa Media Player integration, then select an Alexa entity. The Alexa Actionable Notifications skill ID is configured once in the integration's shared Alexa settings.
+  - **Alexa Devices**: configure Home Assistant's built-in Alexa Devices integration, then select a device and provide the skill's invocation name. Alexa Media Player is not required for this option.
 
-This integration builds on Alexa Actionable Notifications; it does not replace the skill or backend. It prepares the state expected by the skill, launches it, and routes the skill's `alexa_actionable_notification` response event to the configured yes/no actions. Each question uses a unique event ID to match the skill's standard response format. No YAML, helper, script, blueprint, or automation is required in Home Assistant.
+This integration builds on Alexa Actionable Notifications; it does not replace the skill or backend. The backend must be able to reach Home Assistant and read the notification state through its API. Complete the upstream skill and backend setup before using this integration.
+
+### Alexa Devices or Alexa Media Player
+
+These are two alternative ways to tell an Alexa device to open the same Alexa Actionable Notifications skill. Choose the one you have set up in Home Assistant:
+
+- **Alexa Devices** uses Home Assistant's built-in Alexa Devices integration. Select the Alexa device and enter the skill's invocation name, the words used to open it, such as `actionable notifications`. This integration sends the device an `open <invocation name>` text command. You do not need Alexa Media Player or a skill ID for this option.
+- **Alexa Media Player** uses the separate Alexa Media Player custom integration. Select the Alexa media player entity. Configure the Alexa Actionable Notifications skill ID separately under **Options > Alexa general settings**, once for the integration. You do not need Alexa Devices for this option.
+
+Both options only launch the skill. The Alexa Actionable Notifications skill and backend handle the question and send the yes/no response back to Home Assistant, where this integration runs the configured action.
+
+### No extra script or input_text helper needed
+
+You do **not** need to create the upstream `Activate Alexa Actionable Notification` script, an `input_text.alexa_actionable_notification` helper, a blueprint, or an automation to use this integration. The integration prepares the notification state itself, launches the skill using the selected Alexa transport, and routes the skill's `alexa_actionable_notification` response event to the configured yes/no actions. Each question has a unique event ID so its response is matched to the right conversation.
+
+If `input_text.alexa_actionable_notification` already exists and its `input_text.set_value` service is available, the integration updates it using that service. Otherwise, it publishes the state directly in Home Assistant under that entity ID for the Alexa Actionable Notifications backend to read. You may keep an existing helper, but do not need to create one just for this integration.
+
+The upstream script and helper are still useful if you want to launch Alexa Actionable Notifications yourself from a separate Home Assistant automation or script, outside this integration.
 
 ## Acknowledgements
 
@@ -46,12 +63,13 @@ Copy `custom_components/alexa_actionable_conversations` into the `custom_compone
 ## Create a conversation
 
 1. Add **Alexa Actionable Conversations** from **Settings > Devices & services > Add integration**.
-2. Give the conversation a name and choose a trigger using Home Assistant's visual trigger editor.
-3. Write the question and choose the Alexa launch integration and device.
-4. Configure the yes and optional no actions in the visual action editors.
-5. Save. The conversation starts when its trigger fires. Edit or remove it from the integration's options.
+2. On the first screen, give the conversation a name, choose **Alexa Media Player** or **Alexa Devices**, and choose whether the conversation is enabled.
+3. Enter the settings for that Alexa transport. Alexa Media Player needs an entity. Alexa Devices needs a device and the skill invocation name.
+4. Choose a Home Assistant trigger using the visual trigger editor and write the yes/no question.
+5. Configure the actions for yes and no in the visual action editors.
+6. Save. The conversation starts when its trigger fires. Edit it or change the shared Alexa settings from the integration's options.
 
-The Alexa Media Player skill ID is shared integration configuration. Set it during initial setup, then update it later under **Options > Alexa general settings**.
+If you selected Alexa Media Player, set the shared skill ID under **Options > Alexa general settings** before a trigger fires. You only need to enter it once. You can also disable a conversation from its options without deleting its configuration.
 
 The MVP supports one configured conversation because Alexa Actionable Notifications uses a single shared question state. If several triggers fire while a question is waiting for an answer, the integration queues them and starts the next question after the current response or timeout.
 

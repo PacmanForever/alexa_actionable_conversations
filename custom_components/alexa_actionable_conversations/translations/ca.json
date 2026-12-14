@@ -15,7 +15,6 @@
         "description": "Introdueix les dades de la integració d’Alexa seleccionada.",
         "data": {
           "alexa_entity_id": "Alexa Media Player",
-          "skill_id": "ID de la skill Alexa Actionable Notifications",
           "device_id": "Dispositiu Alexa",
           "invocation_name": "Nom d'invocació de la skill"
         }
