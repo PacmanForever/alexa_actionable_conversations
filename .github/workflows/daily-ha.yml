@@ -1,0 +1,72 @@
+name: Daily Home Assistant compatibility
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  daily_compatibility:
+    runs-on: ubuntu-latest
+    outputs:
+      tested_version: ${{ steps.home_assistant_version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-test.txt
+      - run: pip install -r requirements-test.txt
+      - run: pip install --upgrade pytest-homeassistant-custom-component
+      - run: pip install --upgrade homeassistant
+      - name: Capture tested Home Assistant version
+        id: home_assistant_version
+        run: echo "version=$(python -c 'from importlib.metadata import version; print(version("homeassistant"))')" >> "$GITHUB_OUTPUT"
+      - name: Run component tests
+        run: |
+          python - <<'PY'
+          import homeassistant.components.logger as logger
+
+          if not hasattr(logger, "_clear_logger_overwrites"):
+              def _clear_logger_overwrites(_hass):
+                  raise RuntimeError(
+                      "The test plugin used a removed Home Assistant logger API"
+                  )
+
+              logger._clear_logger_overwrites = _clear_logger_overwrites
+
+          import pytest
+
+          raise SystemExit(pytest.main(["-q", "tests/component"]))
+          PY
+
+  publish-tested-version:
+    if: github.ref == 'refs/heads/main'
+    needs: daily_compatibility
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Update tested Home Assistant version badge data
+        env:
+          TESTED_VERSION: ${{ needs.daily_compatibility.outputs.tested_version }}
+        run: |
+          python -c "import json, os; from pathlib import Path; Path('docs/home_assistant_compatibility.json').write_text(json.dumps({'tested_version': os.environ['TESTED_VERSION']}, indent=2) + '\n')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/home_assistant_compatibility.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "chore: update tested Home Assistant version"
+          git push origin main

@@ -1,0 +1,54 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Crea una conversa",
+        "description": "Defineix un disparador de Home Assistant, la pregunta de sí/no, com iniciar Alexa i les accions per a cada resposta.",
+        "data": {
+          "name": "Nom de la conversa",
+          "triggers": "Disparador",
+          "question": "Pregunta",
+          "transport": "Integració per iniciar Alexa",
+          "alexa_entity_id": "Alexa Media Player",
+          "skill_id": "ID de la skill Alexa Actionable Notifications",
+          "device_id": "Dispositiu Alexa",
+          "invocation_name": "Nom d'invocació de la skill",
+          "yes_actions": "Acció si la resposta és sí",
+          "no_actions": "Acció si la resposta és no"
+        }
+      }
+    },
+    "error": {
+      "required": "Aquest camp és obligatori.",
+      "invalid_transport": "Tria una integració compatible per iniciar Alexa.",
+      "invalid_triggers": "Un o més disparadors no són vàlids.",
+      "invalid_actions": "Una o més accions no són vàlides."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Edita la conversa",
+        "description": "Modifica la conversa. En desar-la, es recarregaran el disparador i les accions.",
+        "data": {
+          "name": "Nom de la conversa",
+          "triggers": "Disparador",
+          "question": "Pregunta",
+          "transport": "Integració per iniciar Alexa",
+          "alexa_entity_id": "Alexa Media Player",
+          "skill_id": "ID de la skill Alexa Actionable Notifications",
+          "device_id": "Dispositiu Alexa",
+          "invocation_name": "Nom d'invocació de la skill",
+          "yes_actions": "Acció si la resposta és sí",
+          "no_actions": "Acció si la resposta és no"
+        }
+      }
+    },
+    "error": {
+      "required": "Aquest camp és obligatori.",
+      "invalid_transport": "Tria una integració compatible per iniciar Alexa.",
+      "invalid_triggers": "Un o més disparadors no són vàlids.",
+      "invalid_actions": "Una o més accions no són vàlides."
+    }
+  }
+}

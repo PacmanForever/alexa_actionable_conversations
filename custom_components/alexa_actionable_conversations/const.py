@@ -1,0 +1,25 @@
+"""Constants for Alexa Actionable Conversations."""
+
+DOMAIN = "alexa_actionable_conversations"
+
+CONF_NAME = "name"
+CONF_TRIGGERS = "triggers"
+CONF_QUESTION = "question"
+CONF_TRANSPORT = "transport"
+CONF_ALEXA_ENTITY_ID = "alexa_entity_id"
+CONF_DEVICE_ID = "device_id"
+CONF_SKILL_ID = "skill_id"
+CONF_INVOCATION_NAME = "invocation_name"
+CONF_YES_ACTIONS = "yes_actions"
+CONF_NO_ACTIONS = "no_actions"
+
+TRANSPORT_ALEXA_MEDIA = "alexa_media"
+TRANSPORT_ALEXA_DEVICES = "alexa_devices"
+
+INPUT_TEXT_ENTITY = "input_text.alexa_actionable_notification"
+EVENT_RESPONSE = "alexa_actionable_notification"
+RESPONSE_YES = "ResponseYes"
+RESPONSE_NO = "ResponseNo"
+
+MAX_STATE_LENGTH = 255
+RESPONSE_TIMEOUT_SECONDS = 180

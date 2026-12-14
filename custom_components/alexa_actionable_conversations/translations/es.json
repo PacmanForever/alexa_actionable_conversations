@@ -1,0 +1,54 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Crear una conversación",
+        "description": "Define un disparador de Home Assistant, la pregunta de sí/no, cómo iniciar Alexa y las acciones para cada respuesta.",
+        "data": {
+          "name": "Nombre de la conversación",
+          "triggers": "Disparador",
+          "question": "Pregunta",
+          "transport": "Integración para iniciar Alexa",
+          "alexa_entity_id": "Alexa Media Player",
+          "skill_id": "ID de la skill Alexa Actionable Notifications",
+          "device_id": "Dispositivo Alexa",
+          "invocation_name": "Nombre de invocación de la skill",
+          "yes_actions": "Acción si la respuesta es sí",
+          "no_actions": "Acción si la respuesta es no"
+        }
+      }
+    },
+    "error": {
+      "required": "Este campo es obligatorio.",
+      "invalid_transport": "Selecciona una integración de Alexa compatible.",
+      "invalid_triggers": "Uno o más disparadores no son válidos.",
+      "invalid_actions": "Una o más acciones no son válidas."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Editar conversación",
+        "description": "Modifica la conversación. Al guardarla, se recargarán el disparador y las acciones.",
+        "data": {
+          "name": "Nombre de la conversación",
+          "triggers": "Disparador",
+          "question": "Pregunta",
+          "transport": "Integración para iniciar Alexa",
+          "alexa_entity_id": "Alexa Media Player",
+          "skill_id": "ID de la skill Alexa Actionable Notifications",
+          "device_id": "Dispositivo Alexa",
+          "invocation_name": "Nombre de invocación de la skill",
+          "yes_actions": "Acción si la respuesta es sí",
+          "no_actions": "Acción si la respuesta es no"
+        }
+      }
+    },
+    "error": {
+      "required": "Este campo es obligatorio.",
+      "invalid_transport": "Selecciona una integración de Alexa compatible.",
+      "invalid_triggers": "Uno o más disparadores no son válidos.",
+      "invalid_actions": "Una o más acciones no son válidas."
+    }
+  }
+}

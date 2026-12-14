@@ -1,0 +1,54 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Create a conversation",
+        "description": "Set a Home Assistant trigger, the yes/no question, Alexa launch details, and the actions for each response.",
+        "data": {
+          "name": "Conversation name",
+          "triggers": "Trigger",
+          "question": "Question",
+          "transport": "Alexa launch integration",
+          "alexa_entity_id": "Alexa Media Player",
+          "skill_id": "Alexa Actionable Notifications skill ID",
+          "device_id": "Alexa device",
+          "invocation_name": "Skill invocation name",
+          "yes_actions": "Action when the answer is yes",
+          "no_actions": "Action when the answer is no"
+        }
+      }
+    },
+    "error": {
+      "required": "This field is required.",
+      "invalid_transport": "Select a supported Alexa launch integration.",
+      "invalid_triggers": "One or more triggers are invalid.",
+      "invalid_actions": "One or more actions are invalid."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Edit conversation",
+        "description": "Update this conversation. Saving reloads its trigger and response actions.",
+        "data": {
+          "name": "Conversation name",
+          "triggers": "Trigger",
+          "question": "Question",
+          "transport": "Alexa launch integration",
+          "alexa_entity_id": "Alexa Media Player",
+          "skill_id": "Alexa Actionable Notifications skill ID",
+          "device_id": "Alexa device",
+          "invocation_name": "Skill invocation name",
+          "yes_actions": "Action when the answer is yes",
+          "no_actions": "Action when the answer is no"
+        }
+      }
+    },
+    "error": {
+      "required": "This field is required.",
+      "invalid_transport": "Select a supported Alexa launch integration.",
+      "invalid_triggers": "One or more triggers are invalid.",
+      "invalid_actions": "One or more actions are invalid."
+    }
+  }
+}
