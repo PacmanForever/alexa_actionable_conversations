@@ -15,12 +15,16 @@ Create Home Assistant conversations in the UI using [Alexa Actionable Notificati
 ## Requirements
 
 - Home Assistant 2026.6.0 or newer.
-- Alexa Actionable Notifications configured with its Alexa skill and backend.
+- [Alexa Actionable Notifications](https://github.com/keatontaylor/alexa-actions) installed and fully configured, including its Alexa skill and backend. This integration will not work until that setup is complete.
 - One supported Alexa launch method:
   - **Alexa Media Player**: select an Alexa Media Player entity and provide the skill ID.
   - **Alexa Devices**: select an Alexa device and provide the skill invocation name.
 
-This integration uses Alexa Actionable Notifications; it does not replace the skill or backend. It prepares the state expected by the skill, launches it, and handles its `alexa_actionable_notification` response event. No YAML, helper, script, blueprint, or automation is required in Home Assistant.
+This integration builds on Alexa Actionable Notifications; it does not replace the skill or backend. It prepares the state expected by the skill, launches it, and handles its `alexa_actionable_notification` response event. No YAML, helper, script, blueprint, or automation is required in Home Assistant.
+
+## Acknowledgements
+
+Many thanks to the maintainers and contributors of [Alexa Actionable Notifications](https://github.com/keatontaylor/alexa-actions) for their work on the project this integration builds on.
 
 ## Installation
 
