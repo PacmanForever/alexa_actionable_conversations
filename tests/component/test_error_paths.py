@@ -295,18 +295,15 @@ async def test_response_errors_and_unrecognized_events(hass) -> None:
 
     for event_data in (
         {
-            "event_id": "other-conversation",
-            "request_id": state["request_id"],
+            "event_id": "other-event",
+            "event_response_type": RESPONSE_YES,
+        },
+        {
+            "event_id": "stale-event",
             "event_response_type": RESPONSE_YES,
         },
         {
             "event_id": state["event"],
-            "request_id": "stale-request",
-            "event_response_type": RESPONSE_YES,
-        },
-        {
-            "event_id": state["event"],
-            "request_id": state["request_id"],
             "event_response_type": "UnknownResponse",
         },
     ):
@@ -321,7 +318,7 @@ async def test_response_errors_and_unrecognized_events(hass) -> None:
             EVENT_RESPONSE,
             {
                 "event_id": state["event"],
-                "request_id": state["request_id"],
+                "event_response": RESPONSE_YES,
                 "event_response_type": RESPONSE_YES,
             },
         )
@@ -356,13 +353,13 @@ async def test_timeout_releases_queue_and_ignores_stale_timeout(hass) -> None:
     with patch(
         "custom_components.alexa_actionable_conversations.persistent_notification.async_create"
     ) as notify:
-        await conversation.async_handle_timeout(first_state["request_id"])
+        await conversation.async_handle_timeout(first_state["event"])
         await hass.async_block_till_done()
     notify.assert_called_once()
 
     second_state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
     assert len(launches) == 2
-    assert second_state["request_id"] != first_state["request_id"]
+    assert second_state["event"] != first_state["event"]
     await hass.config_entries.async_unload(entry.entry_id)
 
 

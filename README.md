@@ -22,7 +22,7 @@ Create Home Assistant conversations in the UI using [Alexa Actionable Notificati
   - **Alexa Media Player**: select an Alexa Media Player entity and provide the skill ID.
   - **Alexa Devices**: select an Alexa device and provide the skill invocation name.
 
-This integration builds on Alexa Actionable Notifications; it does not replace the skill or backend. It prepares the state expected by the skill, launches it, and handles its `alexa_actionable_notification` response event. No YAML, helper, script, blueprint, or automation is required in Home Assistant.
+This integration builds on Alexa Actionable Notifications; it does not replace the skill or backend. It prepares the state expected by the skill, launches it, and routes the skill's `alexa_actionable_notification` response event to the configured yes/no actions. Each question uses a unique event ID to match the skill's standard response format. No YAML, helper, script, blueprint, or automation is required in Home Assistant.
 
 ## Acknowledgements
 

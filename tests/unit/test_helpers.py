@@ -12,18 +12,15 @@ from custom_components.alexa_actionable_conversations.helpers import (
 
 def test_build_notification_state() -> None:
     """Build the state Alexa Actionable Notifications reads from HA."""
-    state = build_notification_state(
-        'Is the "front door" open?', "conversation.123", "request-456"
-    )
+    state = build_notification_state('Is the "front door" open?', "event-456")
 
     assert json.loads(state) == {
         "text": 'Is the "front door" open?',
-        "event": "conversation.123",
-        "request_id": "request-456",
+        "event": "event-456",
     }
 
 
 def test_build_notification_state_rejects_oversized_state() -> None:
     """Reject payloads that exceed the input_text-compatible state limit."""
     with pytest.raises(ValueError, match="255-character"):
-        build_notification_state("x" * MAX_STATE_LENGTH, "conversation", "request")
+        build_notification_state("x" * MAX_STATE_LENGTH, "event")

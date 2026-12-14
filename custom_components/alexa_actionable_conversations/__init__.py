@@ -54,7 +54,7 @@ class _Question:
 class _ActiveQuestion:
     """The question currently waiting for an Alexa response."""
 
-    request_id: str
+    event_id: str
     variables: dict[str, Any]
     context: Context | None
 
@@ -68,7 +68,6 @@ class _Conversation:
         self.hass = hass
         self.entry = entry
         self.config = config
-        self.event_id = f"{DOMAIN}.{entry.entry_id}"
         self.queue: deque[_Question] = deque()
         self.active: _ActiveQuestion | None = None
         self.processing_response = False
@@ -109,10 +108,10 @@ class _Conversation:
                 )
                 continue
 
-            request_id = str(uuid4())
+            event_id = str(uuid4())
             try:
                 state = build_notification_state(
-                    rendered_question, self.event_id, request_id
+                    rendered_question, event_id
                 )
             except ValueError as err:
                 _LOGGER.error(
@@ -122,7 +121,7 @@ class _Conversation:
                 continue
 
             self.active = _ActiveQuestion(
-                request_id=request_id,
+                event_id=event_id,
                 variables=question.variables,
                 context=question.context,
             )
@@ -144,7 +143,7 @@ class _Conversation:
                     self.hass,
                     RESPONSE_TIMEOUT_SECONDS,
                     lambda _now: self.hass.async_create_task(
-                        self.async_handle_timeout(request_id)
+                        self.async_handle_timeout(event_id)
                     ),
                 )
                 await self.async_launch(question.context)
@@ -197,9 +196,7 @@ class _Conversation:
         """Run the matching action after Alexa reports a response."""
         if self.active is None:
             return
-        if event.data.get("event_id") != self.event_id:
-            return
-        if event.data.get("request_id") != self.active.request_id:
+        if event.data.get("event_id") != self.active.event_id:
             return
 
         response_type = event.data.get("event_response_type")
@@ -228,9 +225,9 @@ class _Conversation:
             self.processing_response = False
             await self.async_start_next()
 
-    async def async_handle_timeout(self, request_id: str) -> None:
+    async def async_handle_timeout(self, event_id: str) -> None:
         """Release a conversation if Alexa does not return a response."""
-        if self.active is None or self.active.request_id != request_id:
+        if self.active is None or self.active.event_id != event_id:
             return
         _LOGGER.warning(
             "Conversation %s timed out while waiting for Alexa", self.entry.title

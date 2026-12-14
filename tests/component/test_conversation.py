@@ -70,14 +70,14 @@ async def test_event_trigger_launches_question_and_runs_yes_action(hass) -> None
     ]
     state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
     assert state["text"] == "Should I turn on the light?"
-    assert state["event"] == f"{DOMAIN}.{entry.entry_id}"
-    assert state["request_id"]
+    assert state["event"]
+    assert "request_id" not in state
 
     hass.bus.async_fire(
         EVENT_RESPONSE,
         {
             "event_id": state["event"],
-            "request_id": state["request_id"],
+            "event_response": RESPONSE_YES,
             "event_response_type": RESPONSE_YES,
         },
     )
@@ -119,7 +119,7 @@ async def test_no_response_action_is_optional(hass) -> None:
         EVENT_RESPONSE,
         {
             "event_id": state["event"],
-            "request_id": state["request_id"],
+            "event_response": RESPONSE_NO,
             "event_response_type": RESPONSE_NO,
         },
     )
@@ -129,8 +129,60 @@ async def test_no_response_action_is_optional(hass) -> None:
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_no_response_runs_configured_action(hass) -> None:
+    """Run the no action for the standard Alexa response event."""
+    calls = []
+    hass.services.async_register(
+        "alexa_devices",
+        "send_text_command",
+        lambda call: calls.append(call.data),
+    )
+    hass.services.async_register(
+        "test_conversation",
+        "record",
+        lambda call: calls.append({"response": call.data["response"]}),
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Doorbell",
+        data={
+            CONF_NAME: "Doorbell",
+            CONF_TRIGGERS: [{"platform": "event", "event_type": "doorbell"}],
+            CONF_QUESTION: "Should I turn on the light?",
+            CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES,
+            CONF_DEVICE_ID: "alexa-device",
+            "invocation_name": "actionable notifications",
+            CONF_YES_ACTIONS: [],
+            CONF_NO_ACTIONS: [
+                {
+                    "action": "test_conversation.record",
+                    "data": {"response": "no"},
+                }
+            ],
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    hass.bus.async_fire("doorbell")
+    await hass.async_block_till_done()
+    state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+
+    hass.bus.async_fire(
+        EVENT_RESPONSE,
+        {
+            "event_id": state["event"],
+            "event_response": RESPONSE_NO,
+            "event_response_type": RESPONSE_NO,
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert calls[-1] == {"response": "no"}
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_stale_response_does_not_run_an_action(hass) -> None:
-    """Ignore responses whose request ID does not match the active question."""
+    """Ignore responses whose event ID does not match the active question."""
     calls = []
     hass.services.async_register(
         "alexa_devices",
@@ -172,8 +224,7 @@ async def test_stale_response_does_not_run_an_action(hass) -> None:
     hass.bus.async_fire(
         EVENT_RESPONSE,
         {
-            "event_id": state["event"],
-            "request_id": "stale-request",
+            "event_id": "stale-event",
             "event_response_type": RESPONSE_YES,
         },
     )
