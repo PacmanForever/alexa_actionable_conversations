@@ -24,7 +24,7 @@ This integration builds on Alexa Actionable Notifications; it does not replace t
 
 ## Acknowledgements
 
-Many thanks to the maintainers and contributors of [Alexa Actionable Notifications](https://github.com/keatontaylor/alexa-actions) for their work on the project this integration builds on.
+Requires the Alexa skill and backend fully configured: [https://github.com/keatontaylor/alexa-actions](https://github.com/keatontaylor/alexa-actions). Thanks to its maintainers and contributors.
 
 ## Installation
 
