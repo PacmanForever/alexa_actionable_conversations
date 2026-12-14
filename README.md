@@ -1,7 +1,5 @@
 # Alexa Actionable Conversations
 
-<p align="center"><img src="logo.png" alt="Alexa Actionable Conversations logo" width="220"></p>
-
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPacmanForever%2Falexa_actionable_conversations%2Fmain%2Fcustom_components%2Falexa_actionable_conversations%2Fmanifest.json&query=%24.version&prefix=v&label=Version)](https://github.com/PacmanForever/alexa_actionable_conversations/releases)
 [![Unit Tests](https://img.shields.io/github/actions/workflow/status/PacmanForever/alexa_actionable_conversations/tests.yml?branch=main&job=Unit%20tests&label=Unit%20Tests)](https://github.com/PacmanForever/alexa_actionable_conversations/actions/workflows/tests.yml)
 [![Component Tests](https://img.shields.io/github/actions/workflow/status/PacmanForever/alexa_actionable_conversations/tests.yml?branch=main&job=Component%20tests&label=Component%20Tests)](https://github.com/PacmanForever/alexa_actionable_conversations/actions/workflows/tests.yml)
