@@ -52,6 +52,12 @@
   "config_subentries": {
     "conversation": {
       "entry_type": "Conversa",
+      "status": {
+        "has_trigger": "Desencadenant",
+        "no_trigger": "Sense desencadenant",
+        "has_continuation": "Té continuacions",
+        "no_continuation": "Sense continuacions"
+      },
       "initiate_flow": {
         "user": "Nova conversa",
         "reconfigure": "Reconfigura la conversa"

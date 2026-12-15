@@ -13,6 +13,7 @@ from custom_components.alexa_actionable_conversations.config_flow import (
     _alexa_media_entity_ids,
     _actions_schema,
     _basic_schema,
+    _conversation_display_title,
     _continuations_schema,
     _global_schema,
     _question_schema,
@@ -141,6 +142,36 @@ def test_continuations_schema_contains_only_conversation_links(hass) -> None:
         CONF_NONE_NEXT,
         CONF_YES_NEXT,
     } == set(defaults)
+
+
+@pytest.mark.parametrize(
+    ("language", "data", "expected"),
+    [
+        (
+            "ca",
+            {CONF_TRIGGERS: [{"platform": "event"}], CONF_YES_NEXT: "entry/next"},
+            "Entrada · Desencadenant · Té continuacions",
+        ),
+        (
+            "es",
+            {CONF_TRIGGERS: [], CONF_YES_NEXT: "entry/next"},
+            "Entrada · Sin desencadenante · Tiene continuaciones",
+        ),
+        (
+            "en",
+            {CONF_TRIGGERS: [{"platform": "event"}]},
+            "Entry · Trigger · No continuations",
+        ),
+    ],
+)
+async def test_conversation_display_title_is_translated(
+    hass, language, data, expected
+) -> None:
+    """Translate the two status labels shown with a conversation's name."""
+    hass.config.language = language
+    name = "Entry" if language == "en" else "Entrada"
+
+    assert await _conversation_display_title(hass, name, data) == expected
 
 
 def test_chain_limit_schema_has_a_default_and_hard_maximum() -> None:
@@ -578,8 +609,12 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
         await hass.async_block_till_done()
 
     assert len(entry.subentries) == 2
-    door = next(item for item in entry.subentries.values() if item.title == "Door")
-    window = next(item for item in entry.subentries.values() if item.title == "Window")
+    door = next(
+        item for item in entry.subentries.values() if item.data[CONF_NAME] == "Door"
+    )
+    window = next(
+        item for item in entry.subentries.values() if item.data[CONF_NAME] == "Window"
+    )
     result = await manager.async_init(
         (entry.entry_id, SUBENTRY_TYPE_CONVERSATION),
         context={"source": SOURCE_RECONFIGURE, "subentry_id": door.subentry_id},
@@ -590,7 +625,8 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     )
     assert result["type"] == "abort"
     assert result["reason"] == "reconfigure_successful"
-    assert door.title == "Door edited"
+    assert door.data[CONF_NAME] == "Door edited"
+    assert door.title.startswith("Door edited · ")
     assert door.data[CONF_QUESTION] == "New question?"
     assert window.data[CONF_QUESTION] == "Question Window?"
     assert entry.data[CONF_INVOCATION_NAME] == "actionable notifications"

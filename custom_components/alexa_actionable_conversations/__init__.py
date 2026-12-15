@@ -28,6 +28,7 @@ from .const import (
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
     CONF_INVOCATION_PREFIX,
+    CONF_NAME,
     CONF_NONE_ACTIONS,
     CONF_NONE_NEXT,
     CONF_NO_ACTIONS,
@@ -251,7 +252,7 @@ class _Coordinator:
                 conversation_ref(entry.entry_id, subentry.subentry_id): (
                     entry,
                     subentry.subentry_id,
-                    subentry.title,
+                    subentry.data.get(CONF_NAME, subentry.title),
                     {
                         **dict(subentry.data),
                         CONF_TRANSPORT: entry.data[CONF_TRANSPORT],

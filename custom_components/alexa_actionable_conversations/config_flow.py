@@ -16,6 +16,7 @@ from homeassistant.helpers import (
     selector,
     trigger,
 )
+from homeassistant.helpers.translation import async_get_translations
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
@@ -180,7 +181,10 @@ def _conversation_options(hass: HomeAssistant, defaults: dict[str, Any]) -> list
             options.append(
                 selector.SelectOptionDict(
                     value=conversation_ref(entry.entry_id, subentry.subentry_id),
-                    label=f"{subentry.title} ({entry.title})",
+                    label=(
+                        f"{subentry.data.get(CONF_NAME, subentry.title)} "
+                        f"({entry.title})"
+                    ),
                 )
             )
 
@@ -199,6 +203,26 @@ def _conversation_options(hass: HomeAssistant, defaults: dict[str, Any]) -> list
             )
             known_values.add(value)
     return options
+
+
+async def _conversation_display_title(
+    hass: HomeAssistant, name: str, data: dict[str, Any]
+) -> str:
+    """Include translated trigger and continuation status in the subentry title."""
+    translations = await async_get_translations(
+        hass, hass.config.language, "config_subentries", {DOMAIN}
+    )
+    prefix = f"component.{DOMAIN}.config_subentries.conversation.status."
+    trigger_status = "has_trigger" if data.get(CONF_TRIGGERS) else "no_trigger"
+    continuation_status = (
+        "has_continuation"
+        if any(data.get(key) for key in (CONF_YES_NEXT, CONF_NO_NEXT, CONF_NONE_NEXT))
+        else "no_continuation"
+    )
+    return (
+        f"{name} · {translations[prefix + trigger_status]} · "
+        f"{translations[prefix + continuation_status]}"
+    )
 
 
 def _actions_schema(defaults: dict[str, Any]) -> vol.Schema:
@@ -613,7 +637,7 @@ class ConversationSubentryFlow(_ConversationFlow):
         subentry = self._get_reconfigure_subentry()
         defaults = {
             **subentry.data,
-            CONF_NAME: subentry.title,
+            CONF_NAME: subentry.data.get(CONF_NAME, subentry.title),
             CONF_TRANSPORT: self._get_entry().data[CONF_TRANSPORT],
         }
         return await self._async_basic_step("reconfigure", defaults, user_input)
@@ -644,7 +668,9 @@ class ConversationSubentryFlow(_ConversationFlow):
     async def _async_save_conversation(self) -> config_entries.SubentryFlowResult:
         """Save the conversation as a subentry."""
         data = dict(self._conversation_data)
-        title = data.pop(CONF_NAME).strip()
+        name = data[CONF_NAME].strip()
+        data[CONF_NAME] = name
+        title = await _conversation_display_title(self.hass, name, data)
         if self.source == config_entries.SOURCE_RECONFIGURE:
             return self.async_update_and_abort(
                 self._get_entry(),
