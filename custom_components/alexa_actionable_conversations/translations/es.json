@@ -87,23 +87,20 @@
         },
         "actions": {
           "title": "Acciones de respuesta",
-          "description": "Elige las acciones de Home Assistant y las conversaciones siguientes para cada respuesta.",
+          "description": "Elige las acciones de Home Assistant que se ejecutarán para cada respuesta.",
           "data": {
             "yes_actions": "Acción si la respuesta es sí",
             "no_actions": "Acción si la respuesta es no",
-            "response_actions": "Acción para otros tipos de respuesta",
-            "none_actions": "Acción si no hay respuesta o Alexa cancela",
+            "none_actions": "Acción si no hay respuesta o Alexa cancela"
+          }
+        },
+        "continuations": {
+          "title": "Vinculación de conversaciones",
+          "description": "Elige la conversación siguiente para cada respuesta. Deja el campo vacío para terminar la cadena.",
+          "data": {
             "yes_next": "Continuar con una conversación después del sí",
             "no_next": "Continuar con una conversación después del no",
-            "select_next": "Continuar con una conversación después de una selección",
-            "numeric_next": "Continuar con una conversación después de un número",
-            "duration_next": "Continuar con una conversación después de una duración",
-            "date_time_next": "Continuar con una conversación después de una fecha u hora",
-            "string_next": "Continuar con una conversación después de texto libre",
             "none_next": "Continuar con una conversación si no hay respuesta o se cancela"
-          },
-          "data_description": {
-            "response_actions": "Se usa para selección, número, duración, fecha/hora y texto libre. Las acciones reciben las variables `alexa_response_type` y `alexa_response`."
           }
         },
         "reconfigure": {

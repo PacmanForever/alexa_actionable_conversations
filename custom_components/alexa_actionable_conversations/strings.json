@@ -87,23 +87,20 @@
         },
         "actions": {
           "title": "Response actions",
-          "description": "Choose Home Assistant actions and optional next conversations for each response.",
+          "description": "Choose the Home Assistant actions to run for each response.",
           "data": {
             "yes_actions": "Action when the answer is yes",
             "no_actions": "Action when the answer is no",
-            "response_actions": "Action for other answer types",
-            "none_actions": "Action when there is no response or Alexa cancels",
+            "none_actions": "Action when there is no response or Alexa cancels"
+          }
+        },
+        "continuations": {
+          "title": "Conversation links",
+          "description": "Choose the next conversation for each response. Leave a field empty to end the chain.",
+          "data": {
             "yes_next": "Continue with conversation after yes",
             "no_next": "Continue with conversation after no",
-            "select_next": "Continue with conversation after a choice",
-            "numeric_next": "Continue with conversation after a number",
-            "duration_next": "Continue with conversation after a duration",
-            "date_time_next": "Continue with conversation after a date or time",
-            "string_next": "Continue with conversation after free text",
             "none_next": "Continue with conversation after no response or cancellation"
-          },
-          "data_description": {
-            "response_actions": "Used for choice, number, duration, date/time, and free-text responses. Actions receive `alexa_response_type` and `alexa_response` variables."
           }
         },
         "reconfigure": {

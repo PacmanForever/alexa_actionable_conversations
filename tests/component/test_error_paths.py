@@ -24,7 +24,6 @@ from custom_components.alexa_actionable_conversations.const import (
     CONF_NO_ACTIONS,
     CONF_NONE_ACTIONS,
     CONF_QUESTION,
-    CONF_RESPONSE_ACTIONS,
     CONF_SKILL_ID,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
@@ -149,7 +148,6 @@ async def test_validation_reports_invalid_triggers_and_actions(hass) -> None:
         CONF_CONDITIONS: "invalid_conditions",
         CONF_YES_ACTIONS: "invalid_actions",
         CONF_NO_ACTIONS: "invalid_actions",
-        CONF_RESPONSE_ACTIONS: "invalid_actions",
         CONF_NONE_ACTIONS: "invalid_actions",
     }
 

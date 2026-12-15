@@ -1,9 +1,15 @@
 # Alexa Actionable Conversations changelog
 
+## 0.7.0
+
+- Add optional conditions to conversation triggers.
+- Separate response actions from conversation continuations in the configuration flow.
+- Expose only supported response routes and allow unused actions and continuations to remain empty.
+
 ## 0.6.0
 
 - Link conversations from each response and allow linked conversations without their own trigger.
-- Support choice, number, duration, date/time, free-text, no-response, cancellation, and timeout routes.
+- Support yes/no, no-response, cancellation, and timeout routes with optional actions and continuations.
 - Add configurable conversation-chain limits, defaulting to 10 questions with an enforced maximum of 20.
 
 ## 0.5.1

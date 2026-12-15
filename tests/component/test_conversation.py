@@ -321,7 +321,7 @@ async def test_chain_limit_is_clamped_to_hard_maximum(hass) -> None:
     entry = _conversation_entry(
         domain=DOMAIN,
         title="Doorbell",
-        options={CONF_CHAIN_LIMIT: 10**1000},
+        options={CONF_CHAIN_LIMIT: MAX_CHAIN_LIMIT + 10},
         data={
             CONF_NAME: "Doorbell",
             CONF_TRIGGERS: [{"platform": "event", "event_type": "doorbell"}],
@@ -337,6 +337,65 @@ async def test_chain_limit_is_clamped_to_hard_maximum(hass) -> None:
     coordinator = hass.data[DOMAIN]["coordinator"]
     conversation = next(iter(coordinator.conversations.values()))
     assert coordinator._effective_chain_limit(conversation) == MAX_CHAIN_LIMIT
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_chain_never_exceeds_hard_question_limit(hass) -> None:
+    """Stop a self-linked chain at 20 questions even with an oversized setting."""
+    launches = []
+    hass.services.async_register(
+        "alexa_devices",
+        "send_text_command",
+        lambda call: launches.append(call.data),
+    )
+    entry = _conversation_entry(
+        domain=DOMAIN,
+        title="Hard limit",
+        options={CONF_CHAIN_LIMIT: MAX_CHAIN_LIMIT + 10},
+        data={
+            CONF_NAME: "Hard limit",
+            CONF_TRIGGERS: [{"platform": "event", "event_type": "hard_limit"}],
+            CONF_QUESTION: "Continue?",
+            CONF_DEVICE_ID: "echo",
+            CONF_YES_ACTIONS: [],
+            CONF_NO_ACTIONS: [],
+        },
+    )
+    entry.add_to_hass(hass)
+    subentry = next(iter(entry.subentries.values()))
+    hass.config_entries.async_update_subentry(
+        entry,
+        subentry,
+        data={
+            **subentry.data,
+            CONF_YES_NEXT: f"{entry.entry_id}/conversation",
+        },
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    coordinator = hass.data[DOMAIN]["coordinator"]
+
+    with patch(
+        "custom_components.alexa_actionable_conversations.persistent_notification.async_create"
+    ) as notify:
+        hass.bus.async_fire("hard_limit")
+        await hass.async_block_till_done()
+        assert coordinator.active.question.chain.limit == MAX_CHAIN_LIMIT
+
+        for _ in range(MAX_CHAIN_LIMIT):
+            state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+            hass.bus.async_fire(
+                EVENT_RESPONSE,
+                {"event_id": state["event"], "event_response_type": RESPONSE_YES},
+            )
+            await hass.async_block_till_done()
+
+    assert len(launches) == MAX_CHAIN_LIMIT
+    assert coordinator.active is None
+    assert not coordinator.queue
+    assert any(
+        "stopped after reaching its limit of 20 questions" in call.args[1]
+        for call in notify.call_args_list
+    )
     await hass.config_entries.async_unload(entry.entry_id)
 
 

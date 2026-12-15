@@ -65,7 +65,7 @@ Copy `custom_components/alexa_actionable_conversations` into the `custom_compone
 3. On the group page, choose **New conversation**. Name it and choose whether it is enabled.
 4. Select an individual [Alexa Media Player](https://github.com/alandtse/alexa_media_player) Echo entity or an [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/) device for this conversation. Alexa speaker groups are excluded because they may not launch the question correctly.
 5. Choose one or more Home Assistant triggers using the visual trigger editor, optionally add conditions, and write the question. The conversation starts only when all conditions are true. Leave the trigger empty for a conversation that is started only by another conversation.
-6. Configure actions for yes, no, other response types, or no response, then optionally select a next conversation for each result.
+6. Configure actions for yes, no, or no response in the response-actions step. In the separate conversation-links step, optionally select a next conversation for each result.
 
 Add more conversations from the integration page. Each can be edited, disabled, or deleted independently. Use each group's **Configure** button to change its shared skill ID or invocation name. A group can be deleted in Home Assistant, which also deletes its conversations. Add the integration again and select the missing method to recreate a deleted group.
 
@@ -77,27 +77,22 @@ Questions are limited by the 255-character state expected by Alexa Actionable No
 
 ### Link conversations
 
-Each response can run its configured Home Assistant actions and then continue to another conversation. The next-conversation selectors are separate from the action editors, so links do not require automations or scripts. A linked conversation does not need its own trigger; a trigger starts a new chain, while links preserve the current chain and its response variables. Conditions are evaluated when a Home Assistant trigger starts a conversation. A linked continuation does not re-run the target conversation's trigger or conditions.
+Yes, no, and no-response results can run their configured Home Assistant actions and then continue to another conversation. The next-conversation selectors are separate from the action editors, so links do not require automations or scripts. A linked conversation does not need its own trigger; a trigger starts a new chain, while links preserve the current chain and its response variables. Conditions are evaluated when a Home Assistant trigger starts a conversation. A linked continuation does not re-run the target conversation's trigger or conditions.
 
 The maximum number of questions in a linked chain is configurable in the group's shared Alexa settings. It defaults to 10 and is hard-capped at 20, including when a value is changed outside the UI. Reaching the limit stops that chain, sends a Home Assistant notification, and allows other queued questions to proceed. This guard covers links managed by this integration, not cycles created by external automations.
 
 ## Supported response types
 
-Alexa Actionable Notifications can report several kinds of responses. This integration supports:
+The integration currently sends a text question, so only these response routes are configurable:
 
 | Response type | Actions | Optional next conversation |
 | --- | --- | --- |
 | Yes | Yes | Yes |
 | No | Yes | Yes |
-| Choose from options | Yes | Yes |
-| Number | Yes | Yes |
-| Duration | Yes | Yes |
-| Date or time | Yes | Yes |
-| Free text | Yes | Yes |
 | No response or cancellation | Yes | Yes |
 | Timeout | Yes | Yes |
 
-Yes and no use their own action fields. Choices, numbers, durations, dates/times, and free text use the shared **other response types** action field, which receives `alexa_response_type` and `alexa_response` variables. A no-response event, cancellation, or timeout uses its own action field and can also continue to another conversation.
+Yes and no use their own action fields. A no-response event, cancellation, or timeout uses its own action field and can also continue to another conversation. Choice, number, duration, date/time, and free-text response modes are not currently configurable.
 
 ## Tests
 

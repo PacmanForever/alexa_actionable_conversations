@@ -19,7 +19,7 @@
         },
         "data_description": {
           "invocation_prefix": "Fes servir la paraula que Alexa entén en l’idioma configurat al dispositiu, no pas en l’idioma de Home Assistant. Per exemple, `open` en anglès o `abre` en castellà. Introdueix només aquesta paraula. El nom d’invocació i la pregunta es configuren en camps diferents.",
-          "chain_limit": "El valor per defecte és 10. La integració aplica un màxim intern de 20, encara que es canviï el valor fora de la UI."
+          "chain_limit": "El valor per defecte és 10. La integració aplica un màxim intern de 20."
         }
       }
     },
@@ -44,7 +44,7 @@
         },
         "data_description": {
           "invocation_prefix": "Fes servir la paraula que Alexa entén en l’idioma configurat al dispositiu, no pas en l’idioma de Home Assistant. Per exemple, `open` en anglès o `abre` en castellà. Introdueix només aquesta paraula. El nom d’invocació i la pregunta es configuren en camps diferents.",
-          "chain_limit": "El valor per defecte és 10. La integració aplica un màxim intern de 20, encara que es canviï el valor fora de la UI."
+          "chain_limit": "El valor per defecte és 10. La integració aplica un màxim intern de 20."
         }
       }
     }
@@ -87,23 +87,20 @@
         },
         "actions": {
           "title": "Accions de resposta",
-          "description": "Tria les accions de Home Assistant i les converses següents per a cada resposta.",
+          "description": "Tria les accions de Home Assistant que s’executaran per a cada resposta.",
           "data": {
             "yes_actions": "Acció si la resposta és sí",
             "no_actions": "Acció si la resposta és no",
-            "response_actions": "Acció per a altres tipus de resposta",
-            "none_actions": "Acció si no hi ha resposta o Alexa cancel·la",
+            "none_actions": "Acció si no hi ha resposta o Alexa cancel·la"
+          }
+        },
+        "continuations": {
+          "title": "Vinculació de converses",
+          "description": "Tria la conversa següent per a cada resposta. Deixa el camp buit per acabar la cadena.",
+          "data": {
             "yes_next": "Continua amb una conversa després del sí",
             "no_next": "Continua amb una conversa després del no",
-            "select_next": "Continua amb una conversa després d’una tria",
-            "numeric_next": "Continua amb una conversa després d’un número",
-            "duration_next": "Continua amb una conversa després d’una durada",
-            "date_time_next": "Continua amb una conversa després d’una data o hora",
-            "string_next": "Continua amb una conversa després de text lliure",
             "none_next": "Continua amb una conversa si no hi ha resposta o es cancel·la"
-          },
-          "data_description": {
-            "response_actions": "S’utilitza per a tria, número, durada, data/hora i text lliure. Les accions reben les variables `alexa_response_type` i `alexa_response`."
           }
         },
         "reconfigure": {

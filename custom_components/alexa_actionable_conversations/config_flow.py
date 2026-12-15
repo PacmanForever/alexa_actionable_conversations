@@ -22,8 +22,6 @@ from .const import (
     CONF_CHAIN_LIMIT,
     CONF_CONDITIONS,
     CONF_DEVICE_ID,
-    CONF_DATE_TIME_NEXT,
-    CONF_DURATION_NEXT,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
     CONF_INVOCATION_PREFIX,
@@ -32,12 +30,8 @@ from .const import (
     CONF_NO_NEXT,
     CONF_NONE_ACTIONS,
     CONF_NONE_NEXT,
-    CONF_NUMERIC_NEXT,
     CONF_QUESTION,
-    CONF_RESPONSE_ACTIONS,
-    CONF_SELECT_NEXT,
     CONF_SKILL_ID,
-    CONF_STRING_NEXT,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
     CONF_YES_ACTIONS,
@@ -194,11 +188,6 @@ def _conversation_options(hass: HomeAssistant, defaults: dict[str, Any]) -> list
     for key in (
         CONF_YES_NEXT,
         CONF_NO_NEXT,
-        CONF_SELECT_NEXT,
-        CONF_NUMERIC_NEXT,
-        CONF_DURATION_NEXT,
-        CONF_DATE_TIME_NEXT,
-        CONF_STRING_NEXT,
         CONF_NONE_NEXT,
     ):
         value = defaults.get(key)
@@ -212,38 +201,36 @@ def _conversation_options(hass: HomeAssistant, defaults: dict[str, Any]) -> list
     return options
 
 
-def _actions_schema(
+def _actions_schema(defaults: dict[str, Any]) -> vol.Schema:
+    """Create response action selectors."""
+    return vol.Schema(
+        {
+            vol.Optional(
+                CONF_YES_ACTIONS, default=defaults.get(CONF_YES_ACTIONS, [])
+            ): selector.ActionSelector(),
+            vol.Optional(
+                CONF_NO_ACTIONS, default=defaults.get(CONF_NO_ACTIONS, [])
+            ): selector.ActionSelector(),
+            vol.Optional(
+                CONF_NONE_ACTIONS, default=defaults.get(CONF_NONE_ACTIONS, [])
+            ): selector.ActionSelector(),
+        }
+    )
+
+
+def _continuations_schema(
     defaults: dict[str, Any], hass: HomeAssistant
 ) -> vol.Schema:
-    """Create response action and continuation selectors."""
-    fields = {
-        vol.Required(
-            CONF_YES_ACTIONS, default=defaults.get(CONF_YES_ACTIONS, [])
-        ): selector.ActionSelector(),
-        vol.Required(
-            CONF_NO_ACTIONS, default=defaults.get(CONF_NO_ACTIONS, [])
-        ): selector.ActionSelector(),
-        vol.Required(
-            CONF_RESPONSE_ACTIONS,
-            default=defaults.get(CONF_RESPONSE_ACTIONS, []),
-        ): selector.ActionSelector(),
-        vol.Required(
-            CONF_NONE_ACTIONS, default=defaults.get(CONF_NONE_ACTIONS, [])
-        ): selector.ActionSelector(),
-    }
+    """Create the conversation continuation selectors."""
+    fields = {}
     options = _conversation_options(hass, defaults)
     for key in (
         CONF_YES_NEXT,
         CONF_NO_NEXT,
-        CONF_SELECT_NEXT,
-        CONF_NUMERIC_NEXT,
-        CONF_DURATION_NEXT,
-        CONF_DATE_TIME_NEXT,
-        CONF_STRING_NEXT,
         CONF_NONE_NEXT,
     ):
         fields[
-            vol.Required(key, default=defaults.get(key, ""))
+            vol.Optional(key, default=defaults.get(key, ""))
         ] = selector.SelectSelector(
             selector.SelectSelectorConfig(
                 options=options,
@@ -313,12 +300,11 @@ async def _validate_question(
 async def _validate_actions(
     hass, user_input: dict[str, Any]
 ) -> dict[str, str]:
-    """Validate the yes and no response actions."""
+    """Validate actions for yes, no, and no-response results."""
     errors: dict[str, str] = {}
     for action_key in (
         CONF_YES_ACTIONS,
         CONF_NO_ACTIONS,
-        CONF_RESPONSE_ACTIONS,
         CONF_NONE_ACTIONS,
     ):
         try:
@@ -401,14 +387,27 @@ class _ConversationFlow(config_entries.ConfigSubentryFlow):
             if errors:
                 return self.async_show_form(
                     step_id="actions",
-                    data_schema=_actions_schema(defaults, self.hass),
+                    data_schema=_actions_schema(defaults),
                     errors=errors,
                 )
             self._conversation_data.update(user_input)
-            return await self._async_save_conversation()
+            return await self.async_step_continuations()
         return self.async_show_form(
             step_id="actions",
-            data_schema=_actions_schema(defaults, self.hass),
+            data_schema=_actions_schema(defaults),
+        )
+
+    async def async_step_continuations(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        """Configure optional links to follow-up conversations."""
+        defaults = {**self._conversation_data, **(user_input or {})}
+        if user_input is not None:
+            self._conversation_data.update(user_input)
+            return await self._async_save_conversation()
+        return self.async_show_form(
+            step_id="continuations",
+            data_schema=_continuations_schema(defaults, self.hass),
         )
 
     async def _async_save_conversation(self) -> config_entries.SubentryFlowResult:

@@ -13,6 +13,7 @@ from custom_components.alexa_actionable_conversations.config_flow import (
     _alexa_media_entity_ids,
     _actions_schema,
     _basic_schema,
+    _continuations_schema,
     _global_schema,
     _question_schema,
     _transport_schema,
@@ -21,9 +22,7 @@ from custom_components.alexa_actionable_conversations.config_flow import (
 from custom_components.alexa_actionable_conversations.const import (
     CONF_ALEXA_ENTITY_ID,
     CONF_CHAIN_LIMIT,
-    CONF_DATE_TIME_NEXT,
     CONF_DEVICE_ID,
-    CONF_DURATION_NEXT,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
     CONF_INVOCATION_PREFIX,
@@ -32,12 +31,8 @@ from custom_components.alexa_actionable_conversations.const import (
     CONF_NO_NEXT,
     CONF_NONE_ACTIONS,
     CONF_NONE_NEXT,
-    CONF_NUMERIC_NEXT,
     CONF_QUESTION,
-    CONF_RESPONSE_ACTIONS,
-    CONF_SELECT_NEXT,
     CONF_SKILL_ID,
-    CONF_STRING_NEXT,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
     CONF_YES_ACTIONS,
@@ -128,23 +123,24 @@ def _defaults(schema) -> dict:
     }
 
 
-def test_actions_schema_has_separate_actions_and_links(hass) -> None:
-    """Keep response actions separate from their optional conversation links."""
-    defaults = _defaults(_actions_schema({}, hass))
+def test_actions_schema_contains_only_response_actions() -> None:
+    """Keep conversation links out of the response actions form."""
+    defaults = _defaults(_actions_schema({}))
     assert {
         CONF_NO_ACTIONS,
         CONF_NONE_ACTIONS,
-        CONF_RESPONSE_ACTIONS,
         CONF_YES_ACTIONS,
-        CONF_DATE_TIME_NEXT,
-        CONF_DURATION_NEXT,
+    } == set(defaults)
+
+
+def test_continuations_schema_contains_only_conversation_links(hass) -> None:
+    """Give conversation links their own form step."""
+    defaults = _defaults(_continuations_schema({}, hass))
+    assert {
         CONF_NO_NEXT,
         CONF_NONE_NEXT,
-        CONF_NUMERIC_NEXT,
-        CONF_SELECT_NEXT,
-        CONF_STRING_NEXT,
         CONF_YES_NEXT,
-    } <= set(defaults)
+    } == set(defaults)
 
 
 def test_chain_limit_schema_has_a_default_and_hard_maximum() -> None:
@@ -230,9 +226,15 @@ async def _finish_conversation(hass, result, name, question, previous_question=N
     if previous_question is not None:
         assert _defaults(result["data_schema"])[CONF_YES_ACTIONS] == []
         assert _defaults(result["data_schema"])[CONF_NO_ACTIONS] == []
-    return await manager.async_configure(
-        result["flow_id"], {CONF_YES_ACTIONS: [], CONF_NO_ACTIONS: []}
+    result = await manager.async_configure(
+        result["flow_id"], {CONF_YES_ACTIONS: []}
     )
+    assert result["step_id"] == "continuations"
+    if previous_question is not None:
+        assert _defaults(result["data_schema"])[CONF_YES_NEXT] == ""
+    result = await manager.async_configure(result["flow_id"], {})
+    assert result["type"] == "create_entry" or result["type"] == "abort"
+    return result
 
 
 async def test_global_setup_and_optional_skill_id(hass, monkeypatch) -> None:
@@ -495,6 +497,9 @@ async def test_catalan_subentry_translations(hass) -> None:
     assert translations[f"{prefix}.initiate_flow.user"] == "Nova conversa"
     assert translations[f"{prefix}.step.reconfigure.title"] == "Detalls de la conversa"
     assert translations[f"{prefix}.step.question.data.question"] == "Pregunta"
+    assert translations[f"{prefix}.step.continuations.title"] == (
+        "Vinculació de converses"
+    )
     english = await async_get_translations(hass, "en", "config_subentries", {DOMAIN})
     assert english[f"{prefix}.initiate_flow.user"] == "New conversation"
 
@@ -535,7 +540,10 @@ async def test_all_form_fields_have_translations(hass, language) -> None:
             _transport_schema({CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}, hass),
         ],
         ("config_subentries", "question"): [_question_schema({})],
-        ("config_subentries", "actions"): [_actions_schema({}, hass)],
+        ("config_subentries", "actions"): [_actions_schema({})],
+        ("config_subentries", "continuations"): [
+            _continuations_schema({}, hass)
+        ],
     }
     for (category, step), step_schemas in schemas.items():
         loaded = await async_get_translations(hass, language, category, {DOMAIN})
