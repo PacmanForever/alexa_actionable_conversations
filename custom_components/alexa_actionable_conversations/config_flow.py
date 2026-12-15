@@ -45,7 +45,11 @@ from .const import (
     TRANSPORT_ALEXA_DEVICES,
     TRANSPORT_ALEXA_MEDIA,
 )
-from .helpers import conversation_display_title, conversation_ref
+from .helpers import (
+    conversation_display_title,
+    conversation_ref,
+    incoming_conversation_refs,
+)
 
 _ALEXA_MEDIA_SPEAKER_GROUP_MODEL_ID = "A3C9PE6TNYLTCH"
 
@@ -652,11 +656,24 @@ class ConversationSubentryFlow(_ConversationFlow):
         data = dict(self._conversation_data)
         name = data[CONF_NAME].strip()
         data[CONF_NAME] = name
-        title = conversation_display_title(name, data)
+        subentry = None
+        has_incoming_continuation = False
         if self.source == config_entries.SOURCE_RECONFIGURE:
+            subentry = self._get_reconfigure_subentry()
+            has_incoming_continuation = (
+                conversation_ref(
+                    self._get_entry().entry_id, subentry.subentry_id
+                )
+                in incoming_conversation_refs(self.hass)
+            )
+        title = conversation_display_title(
+            name, data, has_incoming_continuation=has_incoming_continuation
+        )
+        if self.source == config_entries.SOURCE_RECONFIGURE:
+            assert subentry is not None
             return self.async_update_and_abort(
                 self._get_entry(),
-                self._get_reconfigure_subentry(),
+                subentry,
                 title=title,
                 data=data,
             )

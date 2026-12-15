@@ -4,13 +4,17 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from homeassistant.core import HomeAssistant
+
 from .const import (
     CONF_NONE_NEXT,
     CONF_NO_NEXT,
     CONF_RESPONSE_NEXT,
     CONF_TRIGGERS,
     CONF_YES_NEXT,
+    DOMAIN,
     MAX_STATE_LENGTH,
+    SUBENTRY_TYPE_CONVERSATION,
 )
 
 
@@ -19,22 +23,49 @@ def conversation_ref(entry_id: str, subentry_id: str) -> str:
     return f"{entry_id}/{subentry_id}"
 
 
-def conversation_display_title(name: str, data: Mapping[str, Any]) -> str:
-    """Append compact indicators for triggers and conversation continuations."""
-    indicators = []
-    if data.get(CONF_TRIGGERS):
-        indicators.append("⚡")
-    if any(
-        data.get(key)
-        for key in (
-            CONF_RESPONSE_NEXT,
-            CONF_YES_NEXT,
-            CONF_NO_NEXT,
-            CONF_NONE_NEXT,
+def incoming_conversation_refs(hass: HomeAssistant) -> set[str]:
+    """Return conversations referenced by another configured conversation."""
+    incoming = set()
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        for subentry in entry.subentries.values():
+            if subentry.subentry_type != SUBENTRY_TYPE_CONVERSATION:
+                continue
+            source = conversation_ref(entry.entry_id, subentry.subentry_id)
+            for key in (
+                CONF_RESPONSE_NEXT,
+                CONF_YES_NEXT,
+                CONF_NO_NEXT,
+                CONF_NONE_NEXT,
+            ):
+                target = subentry.data.get(key)
+                if target and target != source:
+                    incoming.add(target)
+    return incoming
+
+
+def conversation_display_title(
+    name: str,
+    data: Mapping[str, Any],
+    *,
+    has_incoming_continuation: bool = False,
+) -> str:
+    """Show fixed indicators for incoming links, triggers, and outgoing links."""
+    incoming = "🔗" if has_incoming_continuation else "▪️"
+    trigger = "⚡" if data.get(CONF_TRIGGERS) else "▪️"
+    outgoing = (
+        "🔗"
+        if any(
+            data.get(key)
+            for key in (
+                CONF_RESPONSE_NEXT,
+                CONF_YES_NEXT,
+                CONF_NO_NEXT,
+                CONF_NONE_NEXT,
+            )
         )
-    ):
-        indicators.append("🔗")
-    return f"{name} {' '.join(indicators)}" if indicators else name
+        else "▪️"
+    )
+    return f"{incoming} {trigger} {name} {outgoing}"
 
 
 def build_notification_state(

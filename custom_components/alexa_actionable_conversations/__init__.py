@@ -68,6 +68,7 @@ from .helpers import (
     build_notification_state,
     conversation_display_title,
     conversation_ref,
+    incoming_conversation_refs,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -253,13 +254,19 @@ class _Coordinator:
         async with self._update_lock:
             if self._closed:
                 return
+            incoming_refs = incoming_conversation_refs(self.hass)
             for entry in self.entries.values():
                 for subentry in entry.subentries.values():
                     if subentry.subentry_type != SUBENTRY_TYPE_CONVERSATION:
                         continue
                     data = dict(subentry.data)
                     name = data.setdefault(CONF_NAME, subentry.title)
-                    title = conversation_display_title(name, data)
+                    target_ref = conversation_ref(entry.entry_id, subentry.subentry_id)
+                    title = conversation_display_title(
+                        name,
+                        data,
+                        has_incoming_continuation=target_ref in incoming_refs,
+                    )
                     if title != subentry.title or data != subentry.data:
                         self.hass.config_entries.async_update_subentry(
                             entry, subentry, title=title, data=data

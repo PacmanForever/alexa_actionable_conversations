@@ -69,6 +69,8 @@ Copy `custom_components/alexa_actionable_conversations` into the `custom_compone
 
 Add more conversations from the integration page. Each can be edited, disabled, or deleted independently. Use each group's **Configure** button to change its shared skill ID or invocation name. A group can be deleted in Home Assistant, which also deletes its conversations. Add the integration again and select the missing method to recreate a deleted group.
 
+Conversation titles use three fixed icon positions: `🔗` before the trigger icon means another conversation links to this one, `▪️` means it does not; `⚡` means it has a trigger, otherwise `▪️`; and `🔗` after the name means it links to a next conversation, otherwise `▪️`. For example, `🔗 ⚡ Doorbell 🔗` is triggered, is linked from another conversation, and continues to another conversation.
+
 Configurations from version 0.3.0 and earlier are not migrated. Remove the old beta integration and add it again to set up the groups and conversations.
 
 Alexa Actionable Notifications uses one shared question state. If triggers from any conversations fire while a question is waiting for an answer, the integration queues them and starts the next question after the current response or timeout. Editing, disabling, or deleting a conversation removes its queued questions without interrupting unrelated conversations. If its question has already launched, the integration waits for its response or timeout before starting the next one, and does not run its old response actions.

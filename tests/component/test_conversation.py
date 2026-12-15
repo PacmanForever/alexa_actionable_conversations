@@ -792,7 +792,7 @@ async def test_subentry_names_reconcile_on_load_and_update(hass) -> None:
     await hass.config_entries.async_setup(entry.entry_id)
     door = entry.subentries["door"]
     assert door.data[CONF_NAME] == "door"
-    assert door.title == "door ⚡"
+    assert door.title == "▪️ ⚡ door ▪️"
     assert hass.data[DOMAIN]["coordinator"].conversations[
         f"{entry.entry_id}/door"
     ].title == "door"
@@ -803,8 +803,9 @@ async def test_subentry_names_reconcile_on_load_and_update(hass) -> None:
     hass.config_entries.async_update_subentry(entry, door, data=data)
     await hass.async_block_till_done()
 
-    assert door.title == "door 🔗"
+    assert door.title == "▪️ ▪️ door 🔗"
     assert door.data[CONF_NAME] == "door"
+    assert entry.subentries["window"].title == "🔗 ⚡ window ▪️"
     await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -816,6 +817,13 @@ async def test_subentry_list_websocket_exposes_status_icons(
     entry = _multiple_conversation_entry()
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
+    door = entry.subentries["door"]
+    hass.config_entries.async_update_subentry(
+        entry,
+        door,
+        data={**door.data, CONF_RESPONSE_NEXT: f"{entry.entry_id}/window"},
+    )
+    await hass.async_block_till_done()
     await async_setup_component(hass, "config", {})
     client = await hass_ws_client()
 
@@ -831,7 +839,7 @@ async def test_subentry_list_websocket_exposes_status_icons(
     assert response["success"]
     assert {
         item["title"] for item in response["result"]
-    } == {"door ⚡", "window ⚡"}
+    } == {"▪️ ⚡ door 🔗", "🔗 ⚡ window ▪️"}
     await hass.config_entries.async_unload(entry.entry_id)
 
 

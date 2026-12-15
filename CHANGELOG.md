@@ -1,5 +1,10 @@
 # Alexa Actionable Conversations changelog
 
+## 0.8.4
+
+- Distinguish incoming and outgoing conversation links with fixed icon positions.
+- Document the title indicators.
+
 ## 0.8.3
 
 - Use compact icons for trigger and linked-conversation status in conversation titles.

@@ -149,18 +149,27 @@ def test_continuations_schema_contains_only_conversation_links(hass) -> None:
 @pytest.mark.parametrize(
     ("data", "expected"),
     [
-        ({}, "Entry"),
-        ({CONF_TRIGGERS: [{"platform": "event"}]}, "Entry ⚡"),
-        ({CONF_RESPONSE_NEXT: "entry/next"}, "Entry 🔗"),
+        ({}, "▪️ ▪️ Entry ▪️"),
+        ({CONF_TRIGGERS: [{"platform": "event"}]}, "▪️ ⚡ Entry ▪️"),
+        ({CONF_RESPONSE_NEXT: "entry/next"}, "▪️ ▪️ Entry 🔗"),
         (
             {CONF_TRIGGERS: [{"platform": "event"}], CONF_YES_NEXT: "entry/next"},
-            "Entry ⚡ 🔗",
+            "▪️ ⚡ Entry 🔗",
         ),
     ],
 )
 def test_conversation_display_title_uses_compact_status_icons(data, expected) -> None:
-    """Append an icon only when its matching feature is configured."""
+    """Use a neutral icon when a conversation has no matching feature."""
     assert conversation_display_title("Entry", data) == expected
+
+
+def test_conversation_display_title_shows_incoming_continuation() -> None:
+    """Mark a conversation that another conversation links to."""
+    assert conversation_display_title(
+        "Entry",
+        {CONF_TRIGGERS: [{"platform": "event"}]},
+        has_incoming_continuation=True,
+    ) == "🔗 ⚡ Entry ▪️"
 
 
 def test_chain_limit_schema_has_a_default_and_hard_maximum() -> None:
@@ -604,8 +613,8 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     window = next(
         item for item in entry.subentries.values() if item.data[CONF_NAME] == "Window"
     )
-    assert door.title == "Door ⚡"
-    assert window.title == "Window ⚡"
+    assert door.title == "▪️ ⚡ Door ▪️"
+    assert window.title == "▪️ ⚡ Window ▪️"
     result = await manager.async_init(
         (entry.entry_id, SUBENTRY_TYPE_CONVERSATION),
         context={"source": SOURCE_RECONFIGURE, "subentry_id": door.subentry_id},
@@ -617,7 +626,7 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     assert result["type"] == "abort"
     assert result["reason"] == "reconfigure_successful"
     assert door.data[CONF_NAME] == "Door edited"
-    assert door.title == "Door edited ⚡"
+    assert door.title == "▪️ ⚡ Door edited ▪️"
     assert door.data[CONF_QUESTION] == "New question?"
     assert window.data[CONF_QUESTION] == "Question Window?"
     assert entry.data[CONF_INVOCATION_NAME] == "actionable notifications"
