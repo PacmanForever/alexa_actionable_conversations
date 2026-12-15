@@ -73,6 +73,23 @@ The MVP supports one configured conversation because Alexa Actionable Notificati
 
 Questions are limited by the 255-character state expected by Alexa Actionable Notifications. A question that exceeds the limit is not launched and creates a Home Assistant notification. Questions may use Home Assistant templates and receive the trigger variables.
 
+## Supported response types
+
+Alexa Actionable Notifications can report several kinds of responses. This integration currently supports only yes and no:
+
+| Response type | Supported |
+| --- | --- |
+| Yes | Yes |
+| No | Yes |
+| Choose from options | No, not yet |
+| Number | No, not yet |
+| Duration | No, not yet |
+| Date or time | No, not yet |
+| Free text | No, not yet |
+| No response or cancellation | No configurable action yet |
+
+No-response and cancellation events do not run a configured action. Unanswered questions still time out so the next queued conversation can start.
+
 ## Tests
 
 The project has separate unit and component test jobs, combined coverage reporting, HACS and Hassfest validation, and a daily compatibility check against the latest Home Assistant release.
