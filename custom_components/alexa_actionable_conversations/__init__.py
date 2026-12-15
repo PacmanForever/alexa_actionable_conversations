@@ -20,30 +20,60 @@ from homeassistant.helpers.template import Template
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
+    CONF_CHAIN_LIMIT,
+    CONF_DATE_TIME_NEXT,
     CONF_DEVICE_ID,
+    CONF_DURATION_NEXT,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
     CONF_INVOCATION_PREFIX,
+    CONF_NONE_ACTIONS,
+    CONF_NONE_NEXT,
     CONF_NO_ACTIONS,
+    CONF_NO_NEXT,
+    CONF_NUMERIC_NEXT,
     CONF_QUESTION,
+    CONF_RESPONSE_ACTIONS,
+    CONF_SELECT_NEXT,
     CONF_SKILL_ID,
+    CONF_STRING_NEXT,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
     CONF_YES_ACTIONS,
+    CONF_YES_NEXT,
+    DEFAULT_CHAIN_LIMIT,
     DEFAULT_INVOCATION_PREFIX,
     DOMAIN,
     EVENT_RESPONSE,
     INPUT_TEXT_ENTITY,
+    MAX_CHAIN_LIMIT,
+    RESPONSE_DATE_TIME,
+    RESPONSE_DURATION,
+    RESPONSE_NONE,
+    RESPONSE_NUMERIC,
     RESPONSE_NO,
+    RESPONSE_SELECT,
+    RESPONSE_STRING,
+    RESPONSE_TIMEOUT,
     RESPONSE_TIMEOUT_SECONDS,
     RESPONSE_YES,
     SUBENTRY_TYPE_CONVERSATION,
     TRANSPORT_ALEXA_DEVICES,
     TRANSPORT_ALEXA_MEDIA,
 )
-from .helpers import build_notification_state
+from .helpers import build_notification_state, conversation_ref
 
 _LOGGER = logging.getLogger(__name__)
+
+_RESPONSE_NEXT_FIELDS = {
+    RESPONSE_SELECT: CONF_SELECT_NEXT,
+    RESPONSE_NUMERIC: CONF_NUMERIC_NEXT,
+    RESPONSE_DURATION: CONF_DURATION_NEXT,
+    RESPONSE_DATE_TIME: CONF_DATE_TIME_NEXT,
+    RESPONSE_STRING: CONF_STRING_NEXT,
+}
+
+
 @dataclass
 class _Question:
     """A queued question with its conversation and trigger context."""
@@ -51,6 +81,18 @@ class _Question:
     conversation: _Conversation
     variables: dict[str, Any]
     context: Context | None
+    chain: _ChainRun | None = None
+
+
+@dataclass
+class _ChainRun:
+    """Track the bounded lifetime of an integration-managed conversation chain."""
+
+    origin: _Conversation
+    limit: int
+    started_questions: int = 0
+    stopped: bool = False
+    notified: bool = False
 
 
 @dataclass
@@ -84,11 +126,25 @@ class _Conversation:
         self.enabled = True
         self.coordinator = coordinator
         self.remove_triggers = None
+        self.key = (
+            conversation_ref(entry.entry_id, subentry_id)
+            if subentry_id is not None
+            else entry.entry_id
+        )
         self.yes_script = script.Script(
             hass, config.get(CONF_YES_ACTIONS, []), f"{self.title} - yes", DOMAIN
         )
         self.no_script = script.Script(
             hass, config.get(CONF_NO_ACTIONS, []), f"{self.title} - no", DOMAIN
+        )
+        self.response_script = script.Script(
+            hass,
+            config.get(CONF_RESPONSE_ACTIONS, []),
+            f"{self.title} - response",
+            DOMAIN,
+        )
+        self.none_script = script.Script(
+            hass, config.get(CONF_NONE_ACTIONS, []), f"{self.title} - no response", DOMAIN
         )
 
     async def async_triggered(
@@ -177,6 +233,7 @@ class _Coordinator:
         self.active: _ActiveQuestion | None = None
         self.processing_response = False
         self.cancel_timeout = None
+        self._chain_limit_warnings: set[str] = set()
         self._update_lock = asyncio.Lock()
         self._start_lock = asyncio.Lock()
         self._closed = False
@@ -187,8 +244,9 @@ class _Coordinator:
             if self._closed:
                 return
             desired = {
-                subentry.subentry_id: (
+                conversation_ref(entry.entry_id, subentry.subentry_id): (
                     entry,
+                    subentry.subentry_id,
                     subentry.title,
                     {
                         **dict(subentry.data),
@@ -214,9 +272,10 @@ class _Coordinator:
                 if subentry.subentry_type == SUBENTRY_TYPE_CONVERSATION
                 and subentry.data.get(CONF_ENABLED, True)
             }
-            for subentry_id, conversation in list(self.conversations.items()):
-                if desired.get(subentry_id) == (
+            for conversation_key, conversation in list(self.conversations.items()):
+                if desired.get(conversation_key) == (
                     conversation.entry,
+                    conversation.subentry_id,
                     conversation.title,
                     conversation.source_config,
                 ):
@@ -234,21 +293,29 @@ class _Coordinator:
                     and not self.active.launched
                 ):
                     self.finish_active()
-                del self.conversations[subentry_id]
+                del self.conversations[conversation_key]
 
-            for subentry_id, (entry, title, config) in desired.items():
-                if subentry_id in self.conversations:
+            for conversation_key, (entry, subentry_id, title, config) in desired.items():
+                if conversation_key in self.conversations:
                     continue
                 source_config = dict(config)
-                config[CONF_TRIGGERS] = await trigger.async_validate_trigger_config(
-                    self.hass, config[CONF_TRIGGERS]
-                )
-                config[CONF_YES_ACTIONS] = await script.async_validate_actions_config(
-                    self.hass, config.get(CONF_YES_ACTIONS, [])
-                )
-                config[CONF_NO_ACTIONS] = await script.async_validate_actions_config(
-                    self.hass, config.get(CONF_NO_ACTIONS, [])
-                )
+                if config.get(CONF_TRIGGERS):
+                    config[CONF_TRIGGERS] = (
+                        await trigger.async_validate_trigger_config(
+                            self.hass, config[CONF_TRIGGERS]
+                        )
+                    )
+                else:
+                    config[CONF_TRIGGERS] = []
+                for action_key in (
+                    CONF_YES_ACTIONS,
+                    CONF_NO_ACTIONS,
+                    CONF_RESPONSE_ACTIONS,
+                    CONF_NONE_ACTIONS,
+                ):
+                    config[action_key] = await script.async_validate_actions_config(
+                        self.hass, config.get(action_key, [])
+                    )
                 conversation = _Conversation(
                     self.hass,
                     entry,
@@ -264,29 +331,104 @@ class _Coordinator:
                 ) -> None:
                     _LOGGER.log(level, "%s: %s", _title, message, **kwargs)
 
-                remove = await trigger.async_initialize_triggers(
-                    self.hass,
-                    config[CONF_TRIGGERS],
-                    conversation.async_triggered,
-                    DOMAIN,
-                    title,
-                    log_callback,
-                )
-                if remove is None:
-                    raise HomeAssistantError(
-                        f"No valid triggers could be initialized for {title}."
+                if config[CONF_TRIGGERS]:
+                    remove = await trigger.async_initialize_triggers(
+                        self.hass,
+                        config[CONF_TRIGGERS],
+                        conversation.async_triggered,
+                        DOMAIN,
+                        title,
+                        log_callback,
                     )
-                conversation.remove_triggers = remove
-                self.conversations[subentry_id] = conversation
+                    if remove is None:
+                        raise HomeAssistantError(
+                            f"No valid triggers could be initialized for {title}."
+                        )
+                    conversation.remove_triggers = remove
+                self.conversations[conversation_key] = conversation
             await self.async_start_next()
 
     async def async_enqueue(self, question: _Question) -> None:
         """Queue a triggered question."""
         if self._closed or not question.conversation.enabled:
             return
+        if question.chain is None:
+            question.chain = _ChainRun(
+                origin=question.conversation,
+                limit=self._effective_chain_limit(question.conversation),
+            )
         self.queue.append(question)
         if self.active is None and not self.processing_response:
             await self.async_start_next()
+
+    def _effective_chain_limit(self, conversation: _Conversation) -> int:
+        """Clamp stored settings to the hard-coded chain safety ceiling."""
+        entry = conversation.entry
+        value = entry.options.get(
+            CONF_CHAIN_LIMIT,
+            entry.data.get(CONF_CHAIN_LIMIT, DEFAULT_CHAIN_LIMIT),
+        )
+        valid_number = isinstance(value, int) or (
+            isinstance(value, float) and value.is_integer()
+        )
+        if (
+            isinstance(value, bool)
+            or not valid_number
+        ):
+            _LOGGER.error(
+                "Invalid conversation chain limit for %s; using the default",
+                conversation.title,
+            )
+            value = DEFAULT_CHAIN_LIMIT
+        configured = int(value)
+        effective = max(1, min(configured, MAX_CHAIN_LIMIT))
+        if effective != configured:
+            _LOGGER.warning(
+                "Conversation chain limit for %s was clamped from %s to %s",
+                conversation.title,
+                configured,
+                effective,
+            )
+            if entry.entry_id not in self._chain_limit_warnings:
+                self._chain_limit_warnings.add(entry.entry_id)
+                conversation.notify(
+                    f"The configured chain limit was outside the supported range. "
+                    f"It has been limited to {effective} questions."
+                )
+        return effective
+
+    def _stop_chain(self, chain: _ChainRun) -> None:
+        """Stop a chain once its question limit is reached."""
+        chain.stopped = True
+        if chain.notified:
+            return
+        chain.notified = True
+        chain.origin.notify(
+            f'Conversation chain stopped after reaching its limit of '
+            f'{chain.limit} questions.'
+        )
+
+    def _queue_continuation(
+        self,
+        question: _Question,
+        target_ref: str,
+        variables: dict[str, Any],
+        context: Context | None,
+    ) -> None:
+        """Queue a linked conversation while preserving its chain budget."""
+        chain = question.chain
+        if chain is None or chain.stopped:
+            return
+        if chain.started_questions >= chain.limit:
+            self._stop_chain(chain)
+            return
+        target = self.conversations.get(target_ref)
+        if target is None or not target.enabled:
+            question.conversation.notify(
+                "The linked conversation is unavailable or disabled."
+            )
+            return
+        self.queue.appendleft(_Question(target, variables, context, chain))
 
     async def async_start_next(self) -> None:
         """Launch the next question when the shared state is available."""
@@ -302,6 +444,18 @@ class _Coordinator:
             and self.queue
         ):
             question = self.queue.popleft()
+            chain = question.chain
+            if chain is None:
+                chain = _ChainRun(
+                    origin=question.conversation,
+                    limit=self._effective_chain_limit(question.conversation),
+                )
+                question.chain = chain
+            if chain.stopped:
+                continue
+            if chain.started_questions >= chain.limit:
+                self._stop_chain(chain)
+                continue
             conversation = question.conversation
             try:
                 rendered = Template(
@@ -323,6 +477,7 @@ class _Coordinator:
                 conversation.notify(str(err))
                 continue
 
+            chain.started_questions += 1
             self.active = _ActiveQuestion(question, event_id)
             try:
                 if (
@@ -361,15 +516,23 @@ class _Coordinator:
                     self.finish_active()
 
     async def async_handle_event(self, event: Event) -> None:
-        """Run the matching action and advance the shared queue."""
+        """Run the matching response route and advance the shared queue."""
         if self.active is None or event.data.get("event_id") != self.active.event_id:
             return
         question = self.active.question
         response_type = event.data.get("event_response_type")
         if response_type == RESPONSE_YES:
             response_script = question.conversation.yes_script
+            next_key = CONF_YES_NEXT
         elif response_type == RESPONSE_NO:
             response_script = question.conversation.no_script
+            next_key = CONF_NO_NEXT
+        elif response_type == RESPONSE_NONE:
+            response_script = question.conversation.none_script
+            next_key = CONF_NONE_NEXT
+        elif response_type in _RESPONSE_NEXT_FIELDS:
+            response_script = question.conversation.response_script
+            next_key = _RESPONSE_NEXT_FIELDS[response_type]
         else:
             return
 
@@ -377,27 +540,21 @@ class _Coordinator:
         if not question.conversation.enabled:
             await self.async_start_next()
             return
-        self.processing_response = True
-        try:
-            await response_script.async_run(
-                question.variables, event.context or question.context
-            )
-        except HomeAssistantError:
-            _LOGGER.exception(
-                "Could not run the %s response action for conversation %s",
-                "yes" if response_type == RESPONSE_YES else "no",
-                question.conversation.title,
-            )
-            question.conversation.notify("The response action could not be completed.")
-        finally:
-            self.processing_response = False
-            await self.async_start_next()
+        await self._async_run_response_route(
+            question,
+            response_script,
+            response_type,
+            event.data.get("event_response"),
+            question.conversation.config.get(next_key, ""),
+            event.context or question.context,
+        )
 
     async def async_handle_timeout(self, event_id: str) -> None:
         """Release an unanswered question and advance the shared queue."""
         if self.active is None or self.active.event_id != event_id:
             return
-        conversation = self.active.question.conversation
+        question = self.active.question
+        conversation = question.conversation
         _LOGGER.warning(
             "Conversation %s timed out while waiting for Alexa", conversation.title
         )
@@ -406,7 +563,50 @@ class _Coordinator:
             conversation.notify(
                 f'No response was received for conversation "{conversation.title}".'
             )
-        await self.async_start_next()
+            await self._async_run_response_route(
+                question,
+                conversation.none_script,
+                RESPONSE_TIMEOUT,
+                None,
+                conversation.config.get(CONF_NONE_NEXT, ""),
+                question.context,
+            )
+        else:
+            await self.async_start_next()
+
+    async def _async_run_response_route(
+        self,
+        question: _Question,
+        response_script: script.Script,
+        response_type: str,
+        response_value: Any,
+        next_ref: str,
+        context: Context | None,
+    ) -> None:
+        """Run response actions, then queue the selected continuation."""
+        conversation = question.conversation
+        variables = {
+            **question.variables,
+            "alexa_response_type": response_type,
+            "alexa_response": response_value,
+        }
+        self.processing_response = True
+        try:
+            await response_script.async_run(variables, context)
+        except HomeAssistantError:
+            _LOGGER.exception(
+                "Could not run the %s response action for conversation %s",
+                response_type,
+                conversation.title,
+            )
+            conversation.notify("The response action could not be completed.")
+        finally:
+            if conversation.enabled and next_ref:
+                self._queue_continuation(
+                    question, next_ref, variables, context
+                )
+            self.processing_response = False
+            await self.async_start_next()
 
     def finish_active(self) -> None:
         """Clear the active request and its timeout."""

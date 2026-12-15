@@ -10,14 +10,16 @@
       },
       "settings": {
         "title": "Configuració del grup",
-        "description": "Introdueix la configuració compartida per aquest mètode d’Alexa.",
+        "description": "Introdueix la configuració compartida i el màxim de preguntes permeses en una cadena de converses.",
         "data": {
           "skill_id": "ID de la skill Alexa Actionable Notifications",
           "invocation_name": "Nom d’invocació de la skill",
-          "invocation_prefix": "Paraula per obrir la skill (p. ex., «obre»)"
+          "invocation_prefix": "Paraula per obrir la skill (p. ex., «obre»)",
+          "chain_limit": "Màxim de preguntes per cadena de converses"
         },
         "data_description": {
-          "invocation_prefix": "Fes servir la paraula que Alexa entén en l’idioma configurat al dispositiu, no pas en l’idioma de Home Assistant. Per exemple, `open` en anglès o `abre` en castellà. Introdueix només aquesta paraula. El nom d’invocació i la pregunta es configuren en camps diferents."
+          "invocation_prefix": "Fes servir la paraula que Alexa entén en l’idioma configurat al dispositiu, no pas en l’idioma de Home Assistant. Per exemple, `open` en anglès o `abre` en castellà. Introdueix només aquesta paraula. El nom d’invocació i la pregunta es configuren en camps diferents.",
+          "chain_limit": "El valor per defecte és 10. La integració aplica un màxim intern de 20, encara que es canviï el valor fora de la UI."
         }
       }
     },
@@ -33,14 +35,16 @@
     "step": {
       "init": {
         "title": "Configuració d’Alexa",
-        "description": "Defineix l’ID o el nom d’invocació de la skill per a aquest mètode d’Alexa.",
+        "description": "Defineix l’ID o el nom d’invocació de la skill i el màxim de preguntes per cadena.",
         "data": {
           "skill_id": "ID de la skill Alexa Actionable Notifications",
           "invocation_name": "Nom d’invocació de la skill",
-          "invocation_prefix": "Paraula per obrir la skill (p. ex., «obre»)"
+          "invocation_prefix": "Paraula per obrir la skill (p. ex., «obre»)",
+          "chain_limit": "Màxim de preguntes per cadena de converses"
         },
         "data_description": {
-          "invocation_prefix": "Fes servir la paraula que Alexa entén en l’idioma configurat al dispositiu, no pas en l’idioma de Home Assistant. Per exemple, `open` en anglès o `abre` en castellà. Introdueix només aquesta paraula. El nom d’invocació i la pregunta es configuren en camps diferents."
+          "invocation_prefix": "Fes servir la paraula que Alexa entén en l’idioma configurat al dispositiu, no pas en l’idioma de Home Assistant. Per exemple, `open` en anglès o `abre` en castellà. Introdueix només aquesta paraula. El nom d’invocació i la pregunta es configuren en camps diferents.",
+          "chain_limit": "El valor per defecte és 10. La integració aplica un màxim intern de 20, encara que es canviï el valor fora de la UI."
         }
       }
     }
@@ -71,18 +75,31 @@
         },
         "question": {
           "title": "Disparador i pregunta",
-          "description": "Tria quan s’iniciarà la conversa i què preguntarà Alexa.",
+          "description": "Tria quan s’iniciarà la conversa i què preguntarà Alexa. Deixa el disparador buit si només s’inicia des d’una altra conversa.",
           "data": {
-            "triggers": "Disparador",
+            "triggers": "Disparador (opcional per a converses enllaçades)",
             "question": "Pregunta"
           }
         },
         "actions": {
           "title": "Accions de resposta",
-          "description": "Tria les accions que s’executaran per a cada resposta.",
+          "description": "Tria les accions de Home Assistant i les converses següents per a cada resposta.",
           "data": {
             "yes_actions": "Acció si la resposta és sí",
-            "no_actions": "Acció si la resposta és no"
+            "no_actions": "Acció si la resposta és no",
+            "response_actions": "Acció per a altres tipus de resposta",
+            "none_actions": "Acció si no hi ha resposta o Alexa cancel·la",
+            "yes_next": "Continua amb una conversa després del sí",
+            "no_next": "Continua amb una conversa després del no",
+            "select_next": "Continua amb una conversa després d’una tria",
+            "numeric_next": "Continua amb una conversa després d’un número",
+            "duration_next": "Continua amb una conversa després d’una durada",
+            "date_time_next": "Continua amb una conversa després d’una data o hora",
+            "string_next": "Continua amb una conversa després de text lliure",
+            "none_next": "Continua amb una conversa si no hi ha resposta o es cancel·la"
+          },
+          "data_description": {
+            "response_actions": "S’utilitza per a tria, número, durada, data/hora i text lliure. Les accions reben les variables `alexa_response_type` i `alexa_response`."
           }
         },
         "reconfigure": {

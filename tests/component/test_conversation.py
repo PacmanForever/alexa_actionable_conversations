@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -9,21 +10,39 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.alexa_actionable_conversations.const import (
     CONF_DEVICE_ID,
     CONF_ALEXA_ENTITY_ID,
+    CONF_CHAIN_LIMIT,
+    CONF_DATE_TIME_NEXT,
+    CONF_DURATION_NEXT,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
     CONF_INVOCATION_PREFIX,
     CONF_NAME,
     CONF_NO_ACTIONS,
+    CONF_NONE_ACTIONS,
+    CONF_NONE_NEXT,
+    CONF_NUMERIC_NEXT,
     CONF_QUESTION,
+    CONF_RESPONSE_ACTIONS,
+    CONF_SELECT_NEXT,
     CONF_SKILL_ID,
+    CONF_STRING_NEXT,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
     CONF_YES_ACTIONS,
+    CONF_YES_NEXT,
     DEFAULT_INVOCATION_PREFIX,
     DOMAIN,
     EVENT_RESPONSE,
     INPUT_TEXT_ENTITY,
+    MAX_CHAIN_LIMIT,
+    RESPONSE_DATE_TIME,
+    RESPONSE_DURATION,
+    RESPONSE_NONE,
+    RESPONSE_NUMERIC,
     RESPONSE_NO,
+    RESPONSE_SELECT,
+    RESPONSE_STRING,
+    RESPONSE_TIMEOUT,
     RESPONSE_YES,
     SUBENTRY_TYPE_CONVERSATION,
     TRANSPORT_ALEXA_DEVICES,
@@ -31,10 +50,10 @@ from custom_components.alexa_actionable_conversations.const import (
 )
 
 
-def _conversation_entry(*, domain, title, data):
+def _conversation_entry(*, domain, title, data, options=None):
     """Create one conversation in its native Alexa Devices group."""
     config = dict(data)
-    invocation = config.pop(CONF_INVOCATION_NAME)
+    invocation = config.pop(CONF_INVOCATION_NAME, "actionable notifications")
     invocation_prefix = config.pop(
         CONF_INVOCATION_PREFIX, DEFAULT_INVOCATION_PREFIX
     )
@@ -47,6 +66,7 @@ def _conversation_entry(*, domain, title, data):
             CONF_INVOCATION_NAME: invocation,
             CONF_INVOCATION_PREFIX: invocation_prefix,
         },
+        options=options or {},
         subentries_data=[{
             "subentry_id": "conversation",
             "subentry_type": SUBENTRY_TYPE_CONVERSATION,
@@ -163,6 +183,369 @@ async def test_conversations_share_queue_and_route_responses(hass) -> None:
     hass.bus.async_fire(EVENT_RESPONSE, {"event_id": second["event"], "event_response_type": RESPONSE_YES})
     await hass.async_block_till_done()
     assert responses == ["door", "window"]
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_linked_conversation_can_start_without_a_trigger(hass) -> None:
+    """Run a triggerless follow-up after the previous answer."""
+    launches = []
+    hass.services.async_register(
+        "alexa_devices", "send_text_command", lambda call: launches.append(call.data)
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Alexa Devices",
+        data={
+            CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES,
+            CONF_INVOCATION_NAME: "actionable notifications",
+        },
+        subentries_data=[
+            {
+                "subentry_id": "first",
+                "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+                "title": "First",
+                "data": {
+                    CONF_TRIGGERS: [{"platform": "event", "event_type": "first"}],
+                    CONF_QUESTION: "First question?",
+                    CONF_DEVICE_ID: "echo",
+                    CONF_YES_ACTIONS: [],
+                    CONF_NO_ACTIONS: [],
+                    CONF_YES_NEXT: "",
+                },
+            },
+            {
+                "subentry_id": "followup",
+                "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+                "title": "Follow-up",
+                "data": {
+                    CONF_TRIGGERS: [],
+                    CONF_QUESTION: "Follow-up question?",
+                    CONF_DEVICE_ID: "echo",
+                    CONF_YES_ACTIONS: [],
+                    CONF_NO_ACTIONS: [],
+                },
+            },
+        ],
+    )
+    entry.add_to_hass(hass)
+    first = entry.subentries["first"]
+    hass.config_entries.async_update_subentry(
+        entry,
+        first,
+        data={
+            **first.data,
+            CONF_YES_NEXT: f"{entry.entry_id}/followup",
+        },
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+
+    hass.bus.async_fire("first")
+    await hass.async_block_till_done()
+    first_state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+    hass.bus.async_fire(
+        EVENT_RESPONSE,
+        {"event_id": first_state["event"], "event_response_type": RESPONSE_YES},
+    )
+    await hass.async_block_till_done()
+
+    assert len(launches) == 2
+    assert json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)["text"] == (
+        "Follow-up question?"
+    )
+    assert hass.data[DOMAIN]["coordinator"].active.question.conversation.title == (
+        "Follow-up"
+    )
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_linked_cycle_stops_at_configured_question_limit(hass) -> None:
+    """Stop a self-linked conversation after its shared chain budget is spent."""
+    launches = []
+    hass.services.async_register(
+        "alexa_devices", "send_text_command", lambda call: launches.append(call.data)
+    )
+    entry = _conversation_entry(
+        domain=DOMAIN,
+        title="Loop",
+        options={CONF_CHAIN_LIMIT: 2},
+        data={
+            CONF_NAME: "Loop",
+            CONF_TRIGGERS: [{"platform": "event", "event_type": "loop"}],
+            CONF_QUESTION: "Continue?",
+            CONF_DEVICE_ID: "echo",
+            CONF_YES_ACTIONS: [],
+            CONF_NO_ACTIONS: [],
+        },
+    )
+    entry.add_to_hass(hass)
+    subentry = next(iter(entry.subentries.values()))
+    hass.config_entries.async_update_subentry(
+        entry,
+        subentry,
+        data={
+            **subentry.data,
+            CONF_YES_NEXT: f"{entry.entry_id}/conversation",
+        },
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+
+    with patch(
+        "custom_components.alexa_actionable_conversations.persistent_notification.async_create"
+    ) as notify:
+        hass.bus.async_fire("loop")
+        await hass.async_block_till_done()
+        hass.bus.async_fire("loop")
+        await hass.async_block_till_done()
+        assert len(hass.data[DOMAIN]["coordinator"].queue) == 1
+        for _ in range(2):
+            state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+            hass.bus.async_fire(
+                EVENT_RESPONSE,
+                {"event_id": state["event"], "event_response_type": RESPONSE_YES},
+            )
+            await hass.async_block_till_done()
+
+    assert len(launches) == 3
+    assert (
+        hass.data[DOMAIN]["coordinator"].active.question.chain.started_questions
+        == 1
+    )
+    assert not hass.data[DOMAIN]["coordinator"].queue
+    notify.assert_called_once()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_chain_limit_is_clamped_to_hard_maximum(hass) -> None:
+    """Do not honor a chain limit above the integration's internal ceiling."""
+    entry = _conversation_entry(
+        domain=DOMAIN,
+        title="Doorbell",
+        options={CONF_CHAIN_LIMIT: 10**1000},
+        data={
+            CONF_NAME: "Doorbell",
+            CONF_TRIGGERS: [{"platform": "event", "event_type": "doorbell"}],
+            CONF_QUESTION: "Should I turn on the light?",
+            CONF_DEVICE_ID: "echo",
+            CONF_YES_ACTIONS: [],
+            CONF_NO_ACTIONS: [],
+        },
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+
+    coordinator = hass.data[DOMAIN]["coordinator"]
+    conversation = next(iter(coordinator.conversations.values()))
+    assert coordinator._effective_chain_limit(conversation) == MAX_CHAIN_LIMIT
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_other_response_types_preserve_values_for_actions(hass) -> None:
+    """Pass non-binary values into actions and follow their configured links."""
+    launches = []
+    hass.services.async_register(
+        "alexa_devices",
+        "send_text_command",
+        lambda call: launches.append(call.data),
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Alexa Devices",
+        data={
+            CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES,
+            CONF_INVOCATION_NAME: "actionable notifications",
+        },
+        subentries_data=[
+            {
+                "subentry_id": "typed",
+                "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+                "title": "Typed response",
+                "data": {
+                    CONF_TRIGGERS: [{"platform": "event", "event_type": "typed"}],
+                    CONF_QUESTION: "What is the answer?",
+                    CONF_DEVICE_ID: "echo",
+                    CONF_YES_ACTIONS: [],
+                    CONF_NO_ACTIONS: [],
+                    CONF_RESPONSE_ACTIONS: [],
+                },
+            },
+            {
+                "subentry_id": "followup",
+                "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+                "title": "Follow-up",
+                "data": {
+                    CONF_TRIGGERS: [],
+                    CONF_QUESTION: "Follow-up question?",
+                    CONF_DEVICE_ID: "echo",
+                    CONF_YES_ACTIONS: [],
+                    CONF_NO_ACTIONS: [],
+                },
+            },
+        ],
+    )
+    entry.add_to_hass(hass)
+    typed = entry.subentries["typed"]
+    linked_ref = f"{entry.entry_id}/followup"
+    hass.config_entries.async_update_subentry(
+        entry,
+        typed,
+        data={
+            **typed.data,
+            CONF_SELECT_NEXT: linked_ref,
+            CONF_NUMERIC_NEXT: linked_ref,
+            CONF_DURATION_NEXT: linked_ref,
+            CONF_DATE_TIME_NEXT: linked_ref,
+            CONF_STRING_NEXT: linked_ref,
+        },
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    conversation = hass.data[DOMAIN]["coordinator"].conversations[
+        f"{entry.entry_id}/typed"
+    ]
+    run_response = AsyncMock()
+    conversation.response_script.async_run = run_response
+
+    expected = [
+        (RESPONSE_SELECT, "kitchen"),
+        (RESPONSE_NUMERIC, 42),
+        (RESPONSE_DURATION, 300),
+        (RESPONSE_DATE_TIME, "2026-12-14T09:00:00"),
+        (RESPONSE_STRING, "free text"),
+    ]
+    for response_type, response_value in expected:
+        hass.bus.async_fire("typed")
+        await hass.async_block_till_done()
+        state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+        hass.bus.async_fire(
+            EVENT_RESPONSE,
+            {
+                "event_id": state["event"],
+                "event_response_type": response_type,
+                "event_response": response_value,
+            },
+        )
+        await hass.async_block_till_done()
+        assert json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)["text"] == (
+            "Follow-up question?"
+        )
+        followup_state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+        hass.bus.async_fire(
+            EVENT_RESPONSE,
+            {
+                "event_id": followup_state["event"],
+                "event_response_type": RESPONSE_NO,
+            },
+        )
+        await hass.async_block_till_done()
+
+    assert [
+        (
+            call.args[0]["alexa_response_type"],
+            call.args[0]["alexa_response"],
+        )
+        for call in run_response.call_args_list
+    ] == expected
+    assert len(launches) == len(expected) * 2
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_none_response_and_timeout_use_their_own_action_route(hass) -> None:
+    """Run and link no-response actions for cancellation and timeouts."""
+    hass.services.async_register(
+        "alexa_devices", "send_text_command", lambda _call: None
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Alexa Devices",
+        data={
+            CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES,
+            CONF_INVOCATION_NAME: "actionable notifications",
+        },
+        subentries_data=[
+            {
+                "subentry_id": "no_response",
+                "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+                "title": "No response",
+                "data": {
+                    CONF_TRIGGERS: [
+                        {"platform": "event", "event_type": "no_response"}
+                    ],
+                    CONF_QUESTION: "Continue?",
+                    CONF_DEVICE_ID: "echo",
+                    CONF_YES_ACTIONS: [],
+                    CONF_NO_ACTIONS: [],
+                    CONF_NONE_ACTIONS: [],
+                },
+            },
+            {
+                "subentry_id": "followup",
+                "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+                "title": "Follow-up",
+                "data": {
+                    CONF_TRIGGERS: [],
+                    CONF_QUESTION: "Follow-up question?",
+                    CONF_DEVICE_ID: "echo",
+                    CONF_YES_ACTIONS: [],
+                    CONF_NO_ACTIONS: [],
+                },
+            },
+        ],
+    )
+    entry.add_to_hass(hass)
+    conversation = entry.subentries["no_response"]
+    hass.config_entries.async_update_subentry(
+        entry,
+        conversation,
+        data={
+            **conversation.data,
+            CONF_NONE_NEXT: f"{entry.entry_id}/followup",
+        },
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    conversation = hass.data[DOMAIN]["coordinator"].conversations[
+        f"{entry.entry_id}/no_response"
+    ]
+    run_none = AsyncMock()
+    conversation.none_script.async_run = run_none
+
+    hass.bus.async_fire("no_response")
+    await hass.async_block_till_done()
+    state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+    hass.bus.async_fire(
+        EVENT_RESPONSE,
+        {
+            "event_id": state["event"],
+            "event_response_type": RESPONSE_NONE,
+        },
+    )
+    await hass.async_block_till_done()
+    followup = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+    hass.bus.async_fire(
+        EVENT_RESPONSE,
+        {
+            "event_id": followup["event"],
+            "event_response_type": RESPONSE_NO,
+        },
+    )
+    await hass.async_block_till_done()
+
+    hass.bus.async_fire("no_response")
+    await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN]["coordinator"]
+    await coordinator.async_handle_timeout(coordinator.active.event_id)
+    await hass.async_block_till_done()
+    followup = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+    hass.bus.async_fire(
+        EVENT_RESPONSE,
+        {
+            "event_id": followup["event"],
+            "event_response_type": RESPONSE_NO,
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert [
+        call.args[0]["alexa_response_type"] for call in run_none.call_args_list
+    ] == [RESPONSE_NONE, RESPONSE_TIMEOUT]
     await hass.config_entries.async_unload(entry.entry_id)
 
 

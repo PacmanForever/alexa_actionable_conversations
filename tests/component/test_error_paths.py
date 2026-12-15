@@ -21,7 +21,9 @@ from custom_components.alexa_actionable_conversations.const import (
     CONF_INVOCATION_NAME,
     CONF_NAME,
     CONF_NO_ACTIONS,
+    CONF_NONE_ACTIONS,
     CONF_QUESTION,
+    CONF_RESPONSE_ACTIONS,
     CONF_SKILL_ID,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
@@ -92,7 +94,6 @@ async def test_validation_reports_missing_fields(hass) -> None:
     assert errors == {
         CONF_NAME: "required",
         CONF_QUESTION: "required",
-        CONF_TRIGGERS: "required",
         CONF_ALEXA_ENTITY_ID: "required",
     }
 
@@ -140,6 +141,8 @@ async def test_validation_reports_invalid_triggers_and_actions(hass) -> None:
         CONF_TRIGGERS: "invalid_triggers",
         CONF_YES_ACTIONS: "invalid_actions",
         CONF_NO_ACTIONS: "invalid_actions",
+        CONF_RESPONSE_ACTIONS: "invalid_actions",
+        CONF_NONE_ACTIONS: "invalid_actions",
     }
 
 

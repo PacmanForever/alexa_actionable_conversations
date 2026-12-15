@@ -18,23 +18,37 @@ from homeassistant.helpers import (
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
+    CONF_CHAIN_LIMIT,
     CONF_DEVICE_ID,
+    CONF_DATE_TIME_NEXT,
+    CONF_DURATION_NEXT,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
     CONF_INVOCATION_PREFIX,
     CONF_NAME,
     CONF_NO_ACTIONS,
+    CONF_NO_NEXT,
+    CONF_NONE_ACTIONS,
+    CONF_NONE_NEXT,
+    CONF_NUMERIC_NEXT,
     CONF_QUESTION,
+    CONF_RESPONSE_ACTIONS,
+    CONF_SELECT_NEXT,
     CONF_SKILL_ID,
+    CONF_STRING_NEXT,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
     CONF_YES_ACTIONS,
+    CONF_YES_NEXT,
+    DEFAULT_CHAIN_LIMIT,
     DEFAULT_INVOCATION_PREFIX,
     DOMAIN,
+    MAX_CHAIN_LIMIT,
     SUBENTRY_TYPE_CONVERSATION,
     TRANSPORT_ALEXA_DEVICES,
     TRANSPORT_ALEXA_MEDIA,
 )
+from .helpers import conversation_ref
 
 _ALEXA_MEDIA_SPEAKER_GROUP_MODEL_ID = "A3C9PE6TNYLTCH"
 
@@ -143,7 +157,7 @@ def _question_schema(defaults: dict[str, Any]) -> vol.Schema:
     """Create the trigger and question schema."""
     return vol.Schema(
         {
-            vol.Required(
+            vol.Optional(
                 CONF_TRIGGERS, default=defaults.get(CONF_TRIGGERS, [])
             ): selector.TriggerSelector(),
             vol.Required(
@@ -155,18 +169,83 @@ def _question_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-def _actions_schema(defaults: dict[str, Any]) -> vol.Schema:
-    """Create the yes/no actions schema."""
-    return vol.Schema(
-        {
-            vol.Required(
-                CONF_YES_ACTIONS, default=defaults.get(CONF_YES_ACTIONS, [])
-            ): selector.ActionSelector(),
-            vol.Required(
-                CONF_NO_ACTIONS, default=defaults.get(CONF_NO_ACTIONS, [])
-            ): selector.ActionSelector(),
-        }
-    )
+def _conversation_options(hass: HomeAssistant, defaults: dict[str, Any]) -> list:
+    """List configured conversations for continuation selectors."""
+    options = [
+        selector.SelectOptionDict(value="", label="End conversation")
+    ]
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        for subentry in entry.subentries.values():
+            if subentry.subentry_type != SUBENTRY_TYPE_CONVERSATION:
+                continue
+            options.append(
+                selector.SelectOptionDict(
+                    value=conversation_ref(entry.entry_id, subentry.subentry_id),
+                    label=f"{subentry.title} ({entry.title})",
+                )
+            )
+
+    known_values = {option["value"] for option in options}
+    for key in (
+        CONF_YES_NEXT,
+        CONF_NO_NEXT,
+        CONF_SELECT_NEXT,
+        CONF_NUMERIC_NEXT,
+        CONF_DURATION_NEXT,
+        CONF_DATE_TIME_NEXT,
+        CONF_STRING_NEXT,
+        CONF_NONE_NEXT,
+    ):
+        value = defaults.get(key)
+        if value and value not in known_values:
+            options.append(
+                selector.SelectOptionDict(
+                    value=value, label=f"Unavailable conversation ({value})"
+                )
+            )
+            known_values.add(value)
+    return options
+
+
+def _actions_schema(
+    defaults: dict[str, Any], hass: HomeAssistant
+) -> vol.Schema:
+    """Create response action and continuation selectors."""
+    fields = {
+        vol.Required(
+            CONF_YES_ACTIONS, default=defaults.get(CONF_YES_ACTIONS, [])
+        ): selector.ActionSelector(),
+        vol.Required(
+            CONF_NO_ACTIONS, default=defaults.get(CONF_NO_ACTIONS, [])
+        ): selector.ActionSelector(),
+        vol.Required(
+            CONF_RESPONSE_ACTIONS,
+            default=defaults.get(CONF_RESPONSE_ACTIONS, []),
+        ): selector.ActionSelector(),
+        vol.Required(
+            CONF_NONE_ACTIONS, default=defaults.get(CONF_NONE_ACTIONS, [])
+        ): selector.ActionSelector(),
+    }
+    options = _conversation_options(hass, defaults)
+    for key in (
+        CONF_YES_NEXT,
+        CONF_NO_NEXT,
+        CONF_SELECT_NEXT,
+        CONF_NUMERIC_NEXT,
+        CONF_DURATION_NEXT,
+        CONF_DATE_TIME_NEXT,
+        CONF_STRING_NEXT,
+        CONF_NONE_NEXT,
+    ):
+        fields[
+            vol.Required(key, default=defaults.get(key, ""))
+        ] = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=options,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        )
+    return vol.Schema(fields)
 
 
 def _validate_basics(user_input: dict[str, Any]) -> dict[str, str]:
@@ -209,9 +288,7 @@ async def _validate_question(
     errors: dict[str, str] = {}
     if not (user_input.get(CONF_QUESTION) or "").strip():
         errors[CONF_QUESTION] = "required"
-    if not user_input.get(CONF_TRIGGERS):
-        errors[CONF_TRIGGERS] = "required"
-    else:
+    if user_input.get(CONF_TRIGGERS):
         try:
             await trigger.async_validate_trigger_config(
                 hass, user_input[CONF_TRIGGERS]
@@ -226,7 +303,12 @@ async def _validate_actions(
 ) -> dict[str, str]:
     """Validate the yes and no response actions."""
     errors: dict[str, str] = {}
-    for action_key in (CONF_YES_ACTIONS, CONF_NO_ACTIONS):
+    for action_key in (
+        CONF_YES_ACTIONS,
+        CONF_NO_ACTIONS,
+        CONF_RESPONSE_ACTIONS,
+        CONF_NONE_ACTIONS,
+    ):
         try:
             await script.async_validate_actions_config(
                 hass, user_input.get(action_key, [])
@@ -307,14 +389,14 @@ class _ConversationFlow(config_entries.ConfigSubentryFlow):
             if errors:
                 return self.async_show_form(
                     step_id="actions",
-                    data_schema=_actions_schema(defaults),
+                    data_schema=_actions_schema(defaults, self.hass),
                     errors=errors,
                 )
             self._conversation_data.update(user_input)
             return await self._async_save_conversation()
         return self.async_show_form(
             step_id="actions",
-            data_schema=_actions_schema(defaults),
+            data_schema=_actions_schema(defaults, self.hass),
         )
 
     async def _async_save_conversation(self) -> config_entries.SubentryFlowResult:
@@ -337,6 +419,19 @@ def _global_schema(
             description={"suggested_value": defaults.get(field, "")},
         ): selector.TextSelector()
     }
+    fields[
+        vol.Required(
+            CONF_CHAIN_LIMIT,
+            default=defaults.get(CONF_CHAIN_LIMIT, DEFAULT_CHAIN_LIMIT),
+        )
+    ] = selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=1,
+            max=MAX_CHAIN_LIMIT,
+            step=1,
+            mode=selector.NumberSelectorMode.BOX,
+        )
+    )
     if transport == TRANSPORT_ALEXA_DEVICES:
         fields[
             vol.Optional(
@@ -470,7 +565,12 @@ class AlexaActionableConversationsOptionsFlow(config_entries.OptionsFlow):
             else CONF_INVOCATION_NAME
         )
         if user_input is not None:
-            data = {field: user_input.get(field, "")}
+            data = {
+                field: user_input.get(field, ""),
+                CONF_CHAIN_LIMIT: user_input.get(
+                    CONF_CHAIN_LIMIT, DEFAULT_CHAIN_LIMIT
+                ),
+            }
             if transport == TRANSPORT_ALEXA_DEVICES:
                 data[CONF_INVOCATION_PREFIX] = user_input.get(
                     CONF_INVOCATION_PREFIX, DEFAULT_INVOCATION_PREFIX

@@ -21,8 +21,11 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-test.txt
       - run: pip install -r requirements-test.txt
-      - run: pip install --upgrade pytest-homeassistant-custom-component
+      # The test fixture pins Home Assistant, so remove it before upgrading HA.
+      - run: pip uninstall --yes pytest-homeassistant-custom-component
       - run: pip install --upgrade homeassistant
+      # Reinstall the latest fixture without letting its stale pins downgrade HA.
+      - run: pip install --upgrade --no-deps pytest-homeassistant-custom-component
       - name: Capture tested Home Assistant version
         id: home_assistant_version
         run: echo "version=$(python -c 'from importlib.metadata import version; print(version("homeassistant"))')" >> "$GITHUB_OUTPUT"

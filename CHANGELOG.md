@@ -1,5 +1,11 @@
 # Alexa Actionable Conversations changelog
 
+## 0.6.0
+
+- Link conversations from each response and allow linked conversations without their own trigger.
+- Support choice, number, duration, date/time, free-text, no-response, cancellation, and timeout routes.
+- Add configurable conversation-chain limits, defaulting to 10 questions with an enforced maximum of 20.
+
 ## 0.5.1
 
 - Explain that the Alexa Devices launch word follows the device language and is separate from the invocation name and conversation question.

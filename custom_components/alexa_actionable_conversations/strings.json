@@ -10,14 +10,16 @@
       },
       "settings": {
         "title": "Group settings",
-        "description": "Enter the shared setting for this Alexa method.",
+        "description": "Enter shared settings and the maximum questions allowed in a linked conversation chain.",
         "data": {
           "skill_id": "Alexa Actionable Notifications skill ID",
           "invocation_name": "Skill invocation name",
-          "invocation_prefix": "Skill launch word (e.g. open)"
+          "invocation_prefix": "Skill launch word (e.g. open)",
+          "chain_limit": "Maximum questions per conversation chain"
         },
         "data_description": {
-          "invocation_prefix": "Use the word Alexa understands in the device's language, not Home Assistant's. For example, `open` in English or `abre` in Spanish. Enter only this word. The skill invocation name and conversation question are configured separately."
+          "invocation_prefix": "Use the word Alexa understands in the device's language, not Home Assistant's. For example, `open` in English or `abre` in Spanish. Enter only this word. The skill invocation name and conversation question are configured separately.",
+          "chain_limit": "Defaults to 10. The integration enforces a hard maximum of 20, even if this value is changed outside the UI."
         }
       }
     },
@@ -33,14 +35,16 @@
     "step": {
       "init": {
         "title": "Alexa settings",
-        "description": "Set the shared skill ID or invocation name for this Alexa method.",
+        "description": "Set the shared skill ID or invocation name and maximum questions per linked conversation chain.",
         "data": {
           "skill_id": "Alexa Actionable Notifications skill ID",
           "invocation_name": "Skill invocation name",
-          "invocation_prefix": "Skill launch word (e.g. open)"
+          "invocation_prefix": "Skill launch word (e.g. open)",
+          "chain_limit": "Maximum questions per conversation chain"
         },
         "data_description": {
-          "invocation_prefix": "Use the word Alexa understands in the device's language, not Home Assistant's. For example, `open` in English or `abre` in Spanish. Enter only this word. The skill invocation name and conversation question are configured separately."
+          "invocation_prefix": "Use the word Alexa understands in the device's language, not Home Assistant's. For example, `open` in English or `abre` in Spanish. Enter only this word. The skill invocation name and conversation question are configured separately.",
+          "chain_limit": "Defaults to 10. The integration enforces a hard maximum of 20, even if this value is changed outside the UI."
         }
       }
     }
@@ -71,18 +75,31 @@
         },
         "question": {
           "title": "Trigger and question",
-          "description": "Choose when the conversation should start and what Alexa should ask.",
+          "description": "Choose when the conversation should start and what Alexa should ask. Leave the trigger empty for a conversation started only by another conversation.",
           "data": {
-            "triggers": "Trigger",
+            "triggers": "Trigger (optional for linked conversations)",
             "question": "Question"
           }
         },
         "actions": {
           "title": "Response actions",
-          "description": "Choose the actions to run for each answer.",
+          "description": "Choose Home Assistant actions and optional next conversations for each response.",
           "data": {
             "yes_actions": "Action when the answer is yes",
-            "no_actions": "Action when the answer is no"
+            "no_actions": "Action when the answer is no",
+            "response_actions": "Action for other answer types",
+            "none_actions": "Action when there is no response or Alexa cancels",
+            "yes_next": "Continue with conversation after yes",
+            "no_next": "Continue with conversation after no",
+            "select_next": "Continue with conversation after a choice",
+            "numeric_next": "Continue with conversation after a number",
+            "duration_next": "Continue with conversation after a duration",
+            "date_time_next": "Continue with conversation after a date or time",
+            "string_next": "Continue with conversation after free text",
+            "none_next": "Continue with conversation after no response or cancellation"
+          },
+          "data_description": {
+            "response_actions": "Used for choice, number, duration, date/time, and free-text responses. Actions receive `alexa_response_type` and `alexa_response` variables."
           }
         },
         "reconfigure": {

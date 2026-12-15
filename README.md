@@ -10,7 +10,7 @@
 [![Home Assistant](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPacmanForever%2Falexa_actionable_conversations%2Fmain%2Fdocs%2Fhome_assistant_compatibility.json&query=%24.tested_version&suffix=%20tested&label=Home%20Assistant&color=blue)](https://github.com/PacmanForever/alexa_actionable_conversations/actions/workflows/daily-ha.yml)
 [![Daily Home Assistant Compatibility](https://img.shields.io/github/actions/workflow/status/PacmanForever/alexa_actionable_conversations/daily-ha.yml?branch=main&label=Daily%20Home%20Assistant%20Compatibility)](https://github.com/PacmanForever/alexa_actionable_conversations/actions/workflows/daily-ha.yml)
 
-Create Home Assistant conversations in the UI using [Alexa Actionable Notifications](https://github.com/keatontaylor/alexa-actions). Choose a Home Assistant trigger, ask Alexa a yes/no question, and configure the actions for either answer without creating scripts, blueprints, or automations.
+Create Home Assistant conversations in the UI using [Alexa Actionable Notifications](https://github.com/keatontaylor/alexa-actions). Choose a Home Assistant trigger, ask Alexa a question, configure actions for its response, and optionally link another conversation without creating scripts, blueprints, or automations.
 
 ## Requirements
 
@@ -26,10 +26,10 @@ This integration builds on Alexa Actionable Notifications; it does not replace t
 
 These are two alternative ways to tell an Alexa device to open the same Alexa Actionable Notifications skill. Choose the one you have set up in Home Assistant:
 
-- **[Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/)** uses Home Assistant's built-in integration. Enter the shared skill invocation name, such as `actionable notifications`, and the launch word Alexa understands in the device's language, not Home Assistant's. For example, use `abre` for a Spanish-speaking Echo or `open` for an English-speaking one. The integration sends `<launch word> <invocation name>` as a text command. The conversation's question is configured separately and is read after the skill opens. You do not need Alexa Media Player or a skill ID for this option.
+- **[Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/)** uses Home Assistant's built-in integration. Enter the shared skill invocation name, such as `actionable notifications`, and the launch word Alexa understands in the device's language, not Home Assistant's. For example, use `abre` for an Echo configured for Spanish or `open` for one configured for English. The integration sends `<launch word> <invocation name>` as a text command. The conversation's question is configured separately and is read after the skill opens. You do not need Alexa Media Player or a skill ID for this option.
 - **[Alexa Media Player](https://github.com/alandtse/alexa_media_player)** uses the custom integration. Select an individual Echo entity, not a speaker group. Configure the Alexa Actionable Notifications skill ID once in the integration's general settings. You do not need [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/) for this option.
 
-Both options only launch the skill. The Alexa Actionable Notifications skill and backend handle the question and send the yes/no response back to Home Assistant, where this integration runs the configured action.
+Both options only launch the skill. The Alexa Actionable Notifications skill and backend handle the question and send its response back to Home Assistant, where this integration runs the configured actions and optional continuation.
 
 ### No extra script or input_text helper needed
 
@@ -64,8 +64,8 @@ Copy `custom_components/alexa_actionable_conversations` into the `custom_compone
 2. To add the other group, go to **Settings > Devices & services > Add integration** again, select **Alexa Actionable Conversations**, then choose the other Alexa method.
 3. On the group page, choose **New conversation**. Name it and choose whether it is enabled.
 4. Select an individual [Alexa Media Player](https://github.com/alandtse/alexa_media_player) Echo entity or an [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/) device for this conversation. Alexa speaker groups are excluded because they may not launch the question correctly.
-5. Choose one or more Home Assistant triggers using the visual trigger editor and write the yes/no question.
-6. Configure the actions for yes and no in the visual action editors and save.
+5. Choose one or more Home Assistant triggers using the visual trigger editor and write the question. Leave the trigger empty for a conversation that is started only by another conversation.
+6. Configure actions for yes, no, other response types, or no response, then optionally select a next conversation for each result.
 
 Add more conversations from the integration page. Each can be edited, disabled, or deleted independently. Use each group's **Configure** button to change its shared skill ID or invocation name. A group can be deleted in Home Assistant, which also deletes its conversations. Add the integration again and select the missing method to recreate a deleted group.
 
@@ -75,22 +75,29 @@ Alexa Actionable Notifications uses one shared question state. If triggers from 
 
 Questions are limited by the 255-character state expected by Alexa Actionable Notifications. A question that exceeds the limit is not launched and creates a Home Assistant notification. Questions may use Home Assistant templates and receive the trigger variables.
 
+### Link conversations
+
+Each response can run its configured Home Assistant actions and then continue to another conversation. The next-conversation selectors are separate from the action editors, so links do not require automations or scripts. A linked conversation does not need its own trigger; a trigger starts a new chain, while links preserve the current chain and its response variables.
+
+The maximum number of questions in a linked chain is configurable in the group's shared Alexa settings. It defaults to 10 and is hard-capped at 20, including when a value is changed outside the UI. Reaching the limit stops that chain, sends a Home Assistant notification, and allows other queued questions to proceed. This guard covers links managed by this integration, not cycles created by external automations.
+
 ## Supported response types
 
-Alexa Actionable Notifications can report several kinds of responses. This integration currently supports only yes and no:
+Alexa Actionable Notifications can report several kinds of responses. This integration supports:
 
-| Response type | Supported |
-| --- | --- |
-| Yes | Yes |
-| No | Yes |
-| Choose from options | No, not yet |
-| Number | No, not yet |
-| Duration | No, not yet |
-| Date or time | No, not yet |
-| Free text | No, not yet |
-| No response or cancellation | No configurable action yet |
+| Response type | Actions | Optional next conversation |
+| --- | --- | --- |
+| Yes | Yes | Yes |
+| No | Yes | Yes |
+| Choose from options | Yes | Yes |
+| Number | Yes | Yes |
+| Duration | Yes | Yes |
+| Date or time | Yes | Yes |
+| Free text | Yes | Yes |
+| No response or cancellation | Yes | Yes |
+| Timeout | Yes | Yes |
 
-No-response and cancellation events do not run a configured action. Unanswered questions still time out so the next queued conversation can start.
+Yes and no use their own action fields. Choices, numbers, durations, dates/times, and free text use the shared **other response types** action field, which receives `alexa_response_type` and `alexa_response` variables. A no-response event, cancellation, or timeout uses its own action field and can also continue to another conversation.
 
 ## Tests
 

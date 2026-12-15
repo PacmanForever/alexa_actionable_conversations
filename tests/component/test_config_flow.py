@@ -20,17 +20,30 @@ from custom_components.alexa_actionable_conversations.config_flow import (
 )
 from custom_components.alexa_actionable_conversations.const import (
     CONF_ALEXA_ENTITY_ID,
+    CONF_CHAIN_LIMIT,
+    CONF_DATE_TIME_NEXT,
     CONF_DEVICE_ID,
+    CONF_DURATION_NEXT,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
     CONF_INVOCATION_PREFIX,
     CONF_NAME,
     CONF_NO_ACTIONS,
+    CONF_NO_NEXT,
+    CONF_NONE_ACTIONS,
+    CONF_NONE_NEXT,
+    CONF_NUMERIC_NEXT,
     CONF_QUESTION,
+    CONF_RESPONSE_ACTIONS,
+    CONF_SELECT_NEXT,
     CONF_SKILL_ID,
+    CONF_STRING_NEXT,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
     CONF_YES_ACTIONS,
+    CONF_YES_NEXT,
+    DEFAULT_CHAIN_LIMIT,
+    MAX_CHAIN_LIMIT,
     DOMAIN,
     SUBENTRY_TYPE_CONVERSATION,
     TRANSPORT_ALEXA_DEVICES,
@@ -113,6 +126,35 @@ def _defaults(schema) -> dict:
         key.schema: key.default() if callable(key.default) else key.default
         for key in schema.schema
     }
+
+
+def test_actions_schema_has_separate_actions_and_links(hass) -> None:
+    """Keep response actions separate from their optional conversation links."""
+    defaults = _defaults(_actions_schema({}, hass))
+    assert {
+        CONF_NO_ACTIONS,
+        CONF_NONE_ACTIONS,
+        CONF_RESPONSE_ACTIONS,
+        CONF_YES_ACTIONS,
+        CONF_DATE_TIME_NEXT,
+        CONF_DURATION_NEXT,
+        CONF_NO_NEXT,
+        CONF_NONE_NEXT,
+        CONF_NUMERIC_NEXT,
+        CONF_SELECT_NEXT,
+        CONF_STRING_NEXT,
+        CONF_YES_NEXT,
+    } <= set(defaults)
+
+
+def test_chain_limit_schema_has_a_default_and_hard_maximum() -> None:
+    """Keep the UI limit aligned with the runtime safety ceiling."""
+    schema = _global_schema({})
+    marker = next(key for key in schema.schema if key.schema == CONF_CHAIN_LIMIT)
+
+    assert _defaults(schema)[CONF_CHAIN_LIMIT] == DEFAULT_CHAIN_LIMIT
+    assert schema.schema[marker].config["min"] == 1
+    assert schema.schema[marker].config["max"] == MAX_CHAIN_LIMIT
 
 
 def _add_available_alexa_services(hass, monkeypatch) -> None:
@@ -214,21 +256,30 @@ async def test_global_setup_and_optional_skill_id(hass, monkeypatch) -> None:
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}
     )
-    assert set(_defaults(result["data_schema"])) == {CONF_SKILL_ID}
+    assert set(_defaults(result["data_schema"])) == {
+        CONF_CHAIN_LIMIT,
+        CONF_SKILL_ID,
+    }
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] == "create_entry"
     entry = result["result"]
     assert entry.title == "Alexa Media Player (Custom Integration)"
+    assert entry.data[CONF_CHAIN_LIMIT] == DEFAULT_CHAIN_LIMIT
     await hass.async_block_till_done()
     entries = hass.config_entries.async_entries(DOMAIN)
     assert len(entries) == 1
     assert entries[0].data[CONF_TRANSPORT] == TRANSPORT_ALEXA_MEDIA
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert set(_defaults(result["data_schema"])) == {
+        CONF_SKILL_ID,
+        CONF_CHAIN_LIMIT,
+    }
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {CONF_SKILL_ID: "skill-id"}
     )
     assert result["data"][CONF_SKILL_ID] == "skill-id"
+    assert result["data"][CONF_CHAIN_LIMIT] == DEFAULT_CHAIN_LIMIT
     result = await hass.config_entries.options.async_init(entry.entry_id)
     marker = next(iter(result["data_schema"].schema))
     assert marker.description["suggested_value"] == "skill-id"
@@ -244,6 +295,7 @@ async def test_global_setup_and_optional_skill_id(hass, monkeypatch) -> None:
     assert set(_defaults(result["data_schema"])) == {
         CONF_INVOCATION_NAME,
         CONF_INVOCATION_PREFIX,
+        CONF_CHAIN_LIMIT,
     }
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_INVOCATION_NAME: "actionable notifications"}
@@ -387,6 +439,7 @@ async def test_deleted_group_can_be_recreated_without_recreating_it_automaticall
     assert set(_defaults(options["data_schema"])) == {
         CONF_INVOCATION_NAME,
         CONF_INVOCATION_PREFIX,
+        CONF_CHAIN_LIMIT,
     }
     options = await hass.config_entries.options.async_configure(
         options["flow_id"],
@@ -482,7 +535,7 @@ async def test_all_form_fields_have_translations(hass, language) -> None:
             _transport_schema({CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}, hass),
         ],
         ("config_subentries", "question"): [_question_schema({})],
-        ("config_subentries", "actions"): [_actions_schema({})],
+        ("config_subentries", "actions"): [_actions_schema({}, hass)],
     }
     for (category, step), step_schemas in schemas.items():
         loaded = await async_get_translations(hass, language, category, {DOMAIN})
