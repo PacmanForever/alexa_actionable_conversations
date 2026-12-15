@@ -79,6 +79,7 @@
           "data": {
             "triggers": "Disparador (opcional para conversaciones enlazadas)",
             "conditions": "Condiciones (opcional)",
+            "delay_seconds": "Retardo antes de la pregunta (segundos)",
             "question": "Pregunta"
           },
           "data_description": {

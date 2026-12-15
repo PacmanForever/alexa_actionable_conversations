@@ -14,6 +14,7 @@ from custom_components.alexa_actionable_conversations.const import (
     CONF_CHAIN_LIMIT,
     CONF_CONDITIONS,
     CONF_DATE_TIME_NEXT,
+    CONF_DELAY_SECONDS,
     CONF_DURATION_NEXT,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
@@ -1034,6 +1035,7 @@ async def test_event_trigger_only_launches_when_conditions_pass(hass) -> None:
                     "state": "on",
                 }
             ],
+            CONF_DELAY_SECONDS: 5,
             CONF_QUESTION: "Should I turn on the light?",
             CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES,
             CONF_DEVICE_ID: "alexa-device",
@@ -1044,13 +1046,19 @@ async def test_event_trigger_only_launches_when_conditions_pass(hass) -> None:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    hass.bus.async_fire("doorbell")
-    await hass.async_block_till_done()
-    assert launches == []
+    with patch(
+        "custom_components.alexa_actionable_conversations.asyncio.sleep",
+        new_callable=AsyncMock,
+    ) as delay:
+        hass.bus.async_fire("doorbell")
+        await hass.async_block_till_done()
+        assert launches == []
+        delay.assert_not_awaited()
 
-    hass.states.async_set("binary_sensor.door", "on")
-    hass.bus.async_fire("doorbell")
-    await hass.async_block_till_done()
+        hass.states.async_set("binary_sensor.door", "on")
+        hass.bus.async_fire("doorbell")
+        await hass.async_block_till_done()
+        delay.assert_awaited_once_with(5)
     assert len(launches) == 1
 
     await hass.config_entries.async_unload(entry.entry_id)

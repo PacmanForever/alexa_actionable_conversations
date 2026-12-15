@@ -79,6 +79,7 @@
           "data": {
             "triggers": "Trigger (optional for linked conversations)",
             "conditions": "Conditions (optional)",
+            "delay_seconds": "Delay before question (seconds)",
             "question": "Question"
           },
           "data_description": {

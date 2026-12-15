@@ -22,7 +22,9 @@ from custom_components.alexa_actionable_conversations.config_flow import (
 from custom_components.alexa_actionable_conversations.const import (
     CONF_ALEXA_ENTITY_ID,
     CONF_CHAIN_LIMIT,
+    CONF_CONDITIONS,
     CONF_DEVICE_ID,
+    CONF_DELAY_SECONDS,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
     CONF_INVOCATION_PREFIX,
@@ -133,6 +135,24 @@ def test_actions_schema_contains_only_response_actions() -> None:
         CONF_NONE_ACTIONS,
         CONF_YES_ACTIONS,
     } == set(defaults)
+
+
+def test_question_schema_places_non_negative_delay_after_conditions() -> None:
+    """Make the delay optional, defaulted to zero, and shown after conditions."""
+    schema = _question_schema({})
+    defaults = _defaults(schema)
+    assert list(defaults) == [
+        CONF_TRIGGERS,
+        CONF_CONDITIONS,
+        CONF_DELAY_SECONDS,
+        CONF_QUESTION,
+    ]
+    assert defaults[CONF_DELAY_SECONDS] == 0
+    marker = next(
+        key for key in schema.schema if key.schema == CONF_DELAY_SECONDS
+    )
+    assert schema.schema[marker].config["min"] == 0
+    assert schema.schema[marker].config["step"] == 1
 
 
 def test_continuations_schema_contains_only_conversation_links(hass) -> None:

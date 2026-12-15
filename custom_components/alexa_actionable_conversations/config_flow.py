@@ -21,6 +21,7 @@ from .const import (
     CONF_ALEXA_ENTITY_ID,
     CONF_CHAIN_LIMIT,
     CONF_CONDITIONS,
+    CONF_DELAY_SECONDS,
     CONF_DEVICE_ID,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
@@ -164,6 +165,15 @@ def _question_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_CONDITIONS, default=defaults.get(CONF_CONDITIONS, [])
             ): selector.ConditionSelector(),
+            vol.Optional(
+                CONF_DELAY_SECONDS, default=defaults.get(CONF_DELAY_SECONDS, 0)
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0,
+                    step=1,
+                    mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
             vol.Required(
                 CONF_QUESTION, default=defaults.get(CONF_QUESTION, "")
             ): selector.TextSelector(

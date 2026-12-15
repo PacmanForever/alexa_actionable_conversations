@@ -23,6 +23,7 @@ from .const import (
     CONF_CHAIN_LIMIT,
     CONF_CONDITIONS,
     CONF_DATE_TIME_NEXT,
+    CONF_DELAY_SECONDS,
     CONF_DEVICE_ID,
     CONF_DURATION_NEXT,
     CONF_ENABLED,
@@ -163,6 +164,9 @@ class _Conversation:
         assert self.coordinator is not None
         if self.condition_check is not None and not self.condition_check(variables):
             return
+        delay = self.config.get(CONF_DELAY_SECONDS, 0)
+        if delay:
+            await asyncio.sleep(delay)
         await self.coordinator.async_enqueue(_Question(self, variables, context))
 
     async def async_launch(self, context: Context | None) -> None:

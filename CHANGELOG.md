@@ -1,5 +1,9 @@
 # Alexa Actionable Conversations changelog
 
+## 0.8.6
+
+- Add an optional delay in seconds before sending a triggered question.
+
 ## 0.8.5
 
 - Place the three conversation status indicators after the conversation name.
