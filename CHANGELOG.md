@@ -1,5 +1,9 @@
 # Alexa Actionable Conversations changelog
 
+## 0.8.1
+
+- Fix Hassfest validation for translated conversation status labels.
+
 ## 0.8.0
 
 - Add a shared continuation for yes/no answers, with answer-specific destinations taking precedence.
