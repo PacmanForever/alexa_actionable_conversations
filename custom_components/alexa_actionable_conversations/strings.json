@@ -2,10 +2,18 @@
   "config": {
     "step": {
       "user": {
-        "title": "Alexa settings",
-        "description": "Optionally enter the skill ID for Alexa Media Player. Alexa Devices does not require it.",
+        "title": "Select Alexa method",
+        "description": "Choose the group to create.",
         "data": {
-          "skill_id": "Alexa Actionable Notifications skill ID"
+          "transport": "Alexa method"
+        }
+      },
+      "settings": {
+        "title": "Group settings",
+        "description": "Enter the shared setting for this Alexa method.",
+        "data": {
+          "skill_id": "Alexa Actionable Notifications skill ID",
+          "invocation_name": "Skill invocation name"
         }
       }
     },
@@ -18,9 +26,10 @@
     "step": {
       "init": {
         "title": "Alexa settings",
-        "description": "Optionally enter the skill ID for Alexa Media Player. Alexa Devices does not require it.",
+        "description": "Set the shared skill ID or invocation name for this Alexa method.",
         "data": {
-          "skill_id": "Alexa Actionable Notifications skill ID"
+          "skill_id": "Alexa Actionable Notifications skill ID",
+          "invocation_name": "Skill invocation name"
         }
       }
     }
@@ -35,11 +44,10 @@
       "step": {
         "user": {
           "title": "Conversation details",
-          "description": "Choose a name, Alexa launch method, and whether this conversation is enabled.",
+          "description": "Choose a name and whether the conversation is enabled.",
           "data": {
             "name": "Conversation name",
-            "enabled": "Enable conversation",
-            "transport": "Alexa launch integration"
+            "enabled": "Enable conversation"
           }
         },
         "alexa": {
@@ -47,8 +55,7 @@
           "description": "Enter the settings for the selected Alexa launch integration.",
           "data": {
             "alexa_entity_id": "Alexa Media Player",
-            "device_id": "Alexa device",
-            "invocation_name": "Skill invocation name"
+            "device_id": "Alexa device"
           }
         },
         "question": {
@@ -69,11 +76,10 @@
         },
         "reconfigure": {
           "title": "Conversation details",
-          "description": "Choose a name, Alexa launch method, and whether this conversation is enabled.",
+          "description": "Choose a name and whether the conversation is enabled.",
           "data": {
             "name": "Conversation name",
-            "enabled": "Enable conversation",
-            "transport": "Alexa launch integration"
+            "enabled": "Enable conversation"
           }
         }
       },

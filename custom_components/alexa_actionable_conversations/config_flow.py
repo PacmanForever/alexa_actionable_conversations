@@ -12,6 +12,7 @@ from homeassistant.helpers import script, selector, trigger
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
+    CONF_BOOTSTRAP,
     CONF_DEVICE_ID,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
@@ -30,7 +31,7 @@ from .const import (
 
 
 def _basic_schema(defaults: dict[str, Any]) -> vol.Schema:
-    """Create the first-step schema for the name and Alexa transport."""
+    """Create the first-step schema for the conversation name."""
     return vol.Schema(
         {
             vol.Required(
@@ -39,24 +40,6 @@ def _basic_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_ENABLED, default=defaults.get(CONF_ENABLED, True)
             ): selector.BooleanSelector(),
-            vol.Required(
-                CONF_TRANSPORT,
-                default=defaults.get(CONF_TRANSPORT, TRANSPORT_ALEXA_MEDIA),
-            ): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=[
-                        selector.SelectOptionDict(
-                            value=TRANSPORT_ALEXA_MEDIA,
-                            label="Alexa Media Player",
-                        ),
-                        selector.SelectOptionDict(
-                            value=TRANSPORT_ALEXA_DEVICES,
-                            label="Alexa Devices",
-                        ),
-                    ],
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
         }
     )
 
@@ -90,10 +73,6 @@ def _transport_schema(defaults: dict[str, Any]) -> vol.Schema:
                     filter={"integration": "alexa_devices"}
                 )
             ),
-            vol.Required(
-                CONF_INVOCATION_NAME,
-                default=defaults.get(CONF_INVOCATION_NAME, ""),
-            ): selector.TextSelector(),
         }
     )
 
@@ -151,8 +130,6 @@ def _validate_transport(user_input: dict[str, Any]) -> dict[str, str]:
     elif transport == TRANSPORT_ALEXA_DEVICES:
         if not user_input.get(CONF_DEVICE_ID):
             errors[CONF_DEVICE_ID] = "required"
-        if not (user_input.get(CONF_INVOCATION_NAME) or "").strip():
-            errors[CONF_INVOCATION_NAME] = "required"
     else:
         errors[CONF_TRANSPORT] = "invalid_transport"
     return errors
@@ -278,13 +255,20 @@ class _ConversationFlow(config_entries.ConfigSubentryFlow):
         raise NotImplementedError
 
 
-def _global_schema(defaults: dict[str, Any]) -> vol.Schema:
+def _global_schema(
+    defaults: dict[str, Any], transport: str = TRANSPORT_ALEXA_MEDIA
+) -> vol.Schema:
     """Create the shared Alexa settings schema."""
+    field = (
+        CONF_SKILL_ID
+        if transport == TRANSPORT_ALEXA_MEDIA
+        else CONF_INVOCATION_NAME
+    )
     return vol.Schema(
         {
             vol.Optional(
-                CONF_SKILL_ID,
-                description={"suggested_value": defaults.get(CONF_SKILL_ID, "")},
+                field,
+                description={"suggested_value": defaults.get(field, "")},
             ): selector.TextSelector()
         }
     )
@@ -300,16 +284,77 @@ class AlexaActionableConversationsConfigFlow(
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.FlowResult:
-        """Create the single integration entry."""
-        await self.async_set_unique_id(DOMAIN)
-        self._abort_if_unique_id_configured()
+        """Select which Alexa group to add."""
+        existing = {
+            entry.data.get(CONF_TRANSPORT) for entry in self._async_current_entries()
+        }
+        available = [
+            transport for transport in (TRANSPORT_ALEXA_MEDIA, TRANSPORT_ALEXA_DEVICES)
+            if transport not in existing
+        ]
+        if not available:
+            return self.async_abort(reason="already_configured")
         if user_input is not None:
-            return self.async_create_entry(
-                title="Alexa Actionable Conversations", data=user_input
-            )
+            self._transport = user_input[CONF_TRANSPORT]
+            if self._transport not in available:
+                return self.async_abort(reason="already_configured")
+            return await self.async_step_settings()
         return self.async_show_form(
             step_id="user",
-            data_schema=_global_schema({}),
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_TRANSPORT): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=[
+                                selector.SelectOptionDict(value=item, label=label)
+                                for item, label in (
+                                    (TRANSPORT_ALEXA_MEDIA, "Alexa Media Player"),
+                                    (TRANSPORT_ALEXA_DEVICES, "Alexa Devices"),
+                                )
+                                if item in available
+                            ],
+                            mode=selector.SelectSelectorMode.DROPDOWN,
+                        )
+                    )
+                }
+            )
+        )
+
+    async def async_step_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.FlowResult:
+        """Save group settings and create the other group on first setup."""
+        if user_input is not None:
+            bootstrap = not self._async_current_entries()
+            return await self._async_create_group(
+                self._transport, {**user_input, CONF_BOOTSTRAP: bootstrap}
+            )
+        return self.async_show_form(
+            step_id="settings",
+            data_schema=_global_schema({}, self._transport),
+        )
+
+    async def async_step_import(
+        self, user_input: dict[str, Any]
+    ) -> config_entries.FlowResult:
+        """Create the other group during first setup."""
+        return await self._async_create_group(
+            user_input[CONF_TRANSPORT], {CONF_BOOTSTRAP: False}
+        )
+
+    async def _async_create_group(
+        self, transport: str, data: dict[str, Any]
+    ) -> config_entries.FlowResult:
+        """Create one entry per supported launch method."""
+        await self.async_set_unique_id(transport)
+        self._abort_if_unique_id_configured()
+        title = (
+            "Alexa Media Player"
+            if transport == TRANSPORT_ALEXA_MEDIA
+            else "Alexa Devices"
+        )
+        return self.async_create_entry(
+            title=title, data={**data, CONF_TRANSPORT: transport}
         )
 
     @classmethod
@@ -335,15 +380,21 @@ class AlexaActionableConversationsOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.FlowResult:
-        """Configure the optional shared skill ID."""
+        """Configure the settings shared by this group."""
         defaults = {**self.config_entry.data, **self.config_entry.options}
+        transport = defaults[CONF_TRANSPORT]
+        field = (
+            CONF_SKILL_ID
+            if transport == TRANSPORT_ALEXA_MEDIA
+            else CONF_INVOCATION_NAME
+        )
         if user_input is not None:
             return self.async_create_entry(
-                title="", data={CONF_SKILL_ID: user_input.get(CONF_SKILL_ID, "")}
+                title="", data={field: user_input.get(field, "")}
             )
         return self.async_show_form(
             step_id="init",
-            data_schema=_global_schema(defaults),
+            data_schema=_global_schema(defaults, transport),
         )
 
 
@@ -354,14 +405,20 @@ class ConversationSubentryFlow(_ConversationFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.SubentryFlowResult:
         """Create a conversation."""
-        return await self._async_basic_step("user", {}, user_input)
+        return await self._async_basic_step(
+            "user", {CONF_TRANSPORT: self._get_entry().data[CONF_TRANSPORT]}, user_input
+        )
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.SubentryFlowResult:
         """Edit a conversation."""
         subentry = self._get_reconfigure_subentry()
-        defaults = {**subentry.data, CONF_NAME: subentry.title}
+        defaults = {
+            **subentry.data,
+            CONF_NAME: subentry.title,
+            CONF_TRANSPORT: self._get_entry().data[CONF_TRANSPORT],
+        }
         return await self._async_basic_step("reconfigure", defaults, user_input)
 
     async def _async_basic_step(
@@ -372,7 +429,7 @@ class ConversationSubentryFlow(_ConversationFlow):
     ) -> config_entries.SubentryFlowResult:
         """Collect conversation details."""
         if user_input is not None:
-            errors = _validate_basics(user_input)
+            errors = _validate_basics({**defaults, **user_input})
             if errors:
                 return self.async_show_form(
                     step_id=step_id,

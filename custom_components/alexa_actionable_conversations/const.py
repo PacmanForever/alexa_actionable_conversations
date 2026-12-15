@@ -13,6 +13,7 @@ CONF_DEVICE_ID = "device_id"
 CONF_SKILL_ID = "skill_id"
 CONF_INVOCATION_NAME = "invocation_name"
 CONF_YES_ACTIONS = "yes_actions"
+CONF_BOOTSTRAP = "bootstrap"
 CONF_NO_ACTIONS = "no_actions"
 
 TRANSPORT_ALEXA_MEDIA = "alexa_media"

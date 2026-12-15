@@ -2,10 +2,18 @@
   "config": {
     "step": {
       "user": {
-        "title": "Configuración de Alexa",
-        "description": "Introduce opcionalmente el ID de la skill para Alexa Media Player. Alexa Devices no lo necesita.",
+        "title": "Elige el método de Alexa",
+        "description": "Elige el grupo que quieres crear.",
         "data": {
-          "skill_id": "ID de la skill Alexa Actionable Notifications"
+          "transport": "Método de Alexa"
+        }
+      },
+      "settings": {
+        "title": "Configuración del grupo",
+        "description": "Introduce la configuración compartida para este método de Alexa.",
+        "data": {
+          "skill_id": "ID de la skill Alexa Actionable Notifications",
+          "invocation_name": "Nombre de invocación de la skill"
         }
       }
     },
@@ -18,9 +26,10 @@
     "step": {
       "init": {
         "title": "Configuración de Alexa",
-        "description": "Introduce opcionalmente el ID de la skill para Alexa Media Player. Alexa Devices no lo necesita.",
+        "description": "Define el ID o el nombre de invocación de la skill para este método de Alexa.",
         "data": {
-          "skill_id": "ID de la skill Alexa Actionable Notifications"
+          "skill_id": "ID de la skill Alexa Actionable Notifications",
+          "invocation_name": "Nombre de invocación de la skill"
         }
       }
     }
@@ -35,11 +44,10 @@
       "step": {
         "user": {
           "title": "Detalles de la conversación",
-          "description": "Elige un nombre, el método para iniciar Alexa y si la conversación está activada.",
+          "description": "Elige el nombre y si la conversación está activada.",
           "data": {
             "name": "Nombre de la conversación",
-            "enabled": "Activar conversación",
-            "transport": "Integración para iniciar Alexa"
+            "enabled": "Activar conversación"
           }
         },
         "alexa": {
@@ -47,8 +55,7 @@
           "description": "Introduce los datos de la integración de Alexa seleccionada.",
           "data": {
             "alexa_entity_id": "Alexa Media Player",
-            "device_id": "Dispositivo Alexa",
-            "invocation_name": "Nombre de invocación de la skill"
+            "device_id": "Dispositivo Alexa"
           }
         },
         "question": {
@@ -69,11 +76,10 @@
         },
         "reconfigure": {
           "title": "Detalles de la conversación",
-          "description": "Elige un nombre, el método para iniciar Alexa y si la conversación está activada.",
+          "description": "Elige el nombre y si la conversación está activada.",
           "data": {
             "name": "Nombre de la conversación",
-            "enabled": "Activar conversación",
-            "transport": "Integración para iniciar Alexa"
+            "enabled": "Activar conversación"
           }
         }
       },

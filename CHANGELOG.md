@@ -1,5 +1,13 @@
 # Alexa Actionable Conversations changelog
 
+## 0.4.0
+
+- Split conversations into Alexa Media Player and Alexa Devices groups, each with shared settings.
+- Create both groups on initial setup and serialize questions across them.
+- Previous beta configurations require a fresh setup.
+- Remove the redundant Alexa launch integration field from individual conversation forms.
+- Fix release-name workflow by checking out the repository before editing the release.
+
 ## 0.3.0
 
 - Add independent conversation subentries and a shared queue for questions from all conversations.

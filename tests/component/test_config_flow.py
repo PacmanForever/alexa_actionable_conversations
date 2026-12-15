@@ -45,15 +45,14 @@ async def _finish_conversation(hass, result, name, question, previous_question=N
     manager = hass.config_entries.subentries
     result = await manager.async_configure(
         result["flow_id"],
-        {CONF_NAME: name, CONF_ENABLED: True, CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES},
+        {CONF_NAME: name, CONF_ENABLED: True},
     )
     assert result["step_id"] == "alexa"
     if previous_question is not None:
         assert _defaults(result["data_schema"])[CONF_DEVICE_ID] == "alexa-device"
-        assert _defaults(result["data_schema"])[CONF_INVOCATION_NAME] == "actionable notifications"
     result = await manager.async_configure(
         result["flow_id"],
-        {CONF_DEVICE_ID: "alexa-device", CONF_INVOCATION_NAME: "actionable notifications"},
+        {CONF_DEVICE_ID: "alexa-device"},
     )
     assert result["step_id"] == "question"
     if previous_question is not None:
@@ -77,11 +76,19 @@ async def _finish_conversation(hass, result, name, question, previous_question=N
 async def test_global_setup_and_optional_skill_id(hass) -> None:
     """Set up the integration without a skill ID and edit or clear it later."""
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert set(_defaults(result["data_schema"])) == {CONF_TRANSPORT}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}
+    )
     assert set(_defaults(result["data_schema"])) == {CONF_SKILL_ID}
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] == "create_entry"
     entry = result["result"]
     await hass.async_block_till_done()
+    entries = hass.config_entries.async_entries(DOMAIN)
+    assert {item.data[CONF_TRANSPORT] for item in entries} == {
+        TRANSPORT_ALEXA_MEDIA, TRANSPORT_ALEXA_DEVICES
+    }
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
@@ -96,15 +103,60 @@ async def test_global_setup_and_optional_skill_id(hass) -> None:
 
 
 async def test_duplicate_main_entry_is_rejected(hass) -> None:
-    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, data={})
-    entry.add_to_hass(hass)
+    for transport in (TRANSPORT_ALEXA_MEDIA, TRANSPORT_ALEXA_DEVICES):
+        MockConfigEntry(
+            domain=DOMAIN, unique_id=transport, data={CONF_TRANSPORT: transport}
+        ).add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["type"] == "abort"
-    assert result["reason"] == "single_instance_allowed"
+    assert result["reason"] == "already_configured"
     translations = await async_get_translations(hass, "ca", "config", {DOMAIN})
     assert translations[f"component.{DOMAIN}.config.abort.single_instance_allowed"] == (
         "Aquesta integració ja està configurada."
     )
+
+
+async def test_deleted_group_can_be_recreated_without_recreating_it_automatically(hass) -> None:
+    """Bootstrap both groups once and let the user delete and re-add either."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_INVOCATION_NAME: "actionable notifications"}
+    )
+    await hass.async_block_till_done()
+    entries = hass.config_entries.async_entries(DOMAIN)
+    assert len(entries) == 2
+    devices = next(entry for entry in entries if entry.data[CONF_TRANSPORT] == TRANSPORT_ALEXA_DEVICES)
+    media = next(entry for entry in entries if entry.data[CONF_TRANSPORT] == TRANSPORT_ALEXA_MEDIA)
+    assert devices.data[CONF_INVOCATION_NAME] == "actionable notifications"
+    options = await hass.config_entries.options.async_init(devices.entry_id)
+    assert set(_defaults(options["data_schema"])) == {CONF_INVOCATION_NAME}
+    options = await hass.config_entries.options.async_configure(
+        options["flow_id"], {CONF_INVOCATION_NAME: "new invocation"}
+    )
+    assert options["data"][CONF_INVOCATION_NAME] == "new invocation"
+    assert CONF_SKILL_ID not in options["data"]
+
+    await hass.config_entries.async_remove(media.entry_id)
+    await hass.async_block_till_done()
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+    await hass.config_entries.async_reload(devices.entry_id)
+    await hass.async_block_till_done()
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_SKILL_ID: "skill-id"}
+    )
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 2
+    assert result["result"].data[CONF_SKILL_ID] == "skill-id"
 
 
 async def test_catalan_subentry_translations(hass) -> None:
@@ -136,9 +188,19 @@ async def test_all_form_fields_have_translations(hass, language) -> None:
                 assert isinstance(translated[key], str) and translated[key].strip()
 
     check_keys(base, translations)
+    user_flow = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
     schemas = {
-        ("config", "user"): [_global_schema({})],
-        ("options", "init"): [_global_schema({})],
+        ("config", "user"): [user_flow["data_schema"]],
+        ("config", "settings"): [
+            _global_schema({}, TRANSPORT_ALEXA_MEDIA),
+            _global_schema({}, TRANSPORT_ALEXA_DEVICES),
+        ],
+        ("options", "init"): [
+            _global_schema({}, TRANSPORT_ALEXA_MEDIA),
+            _global_schema({}, TRANSPORT_ALEXA_DEVICES),
+        ],
         ("config_subentries", "user"): [_basic_schema({})],
         ("config_subentries", "reconfigure"): [_basic_schema({})],
         ("config_subentries", "alexa"): [
@@ -165,7 +227,10 @@ async def test_all_form_fields_have_translations(hass, language) -> None:
 
 async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     """Create two independent subentries and edit one without affecting the other."""
-    entry = MockConfigEntry(domain=DOMAIN, data={CONF_SKILL_ID: "skill-id"})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES, CONF_INVOCATION_NAME: "actionable notifications"},
+    )
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     manager = hass.config_entries.subentries
@@ -193,13 +258,13 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     assert door.title == "Door edited"
     assert door.data[CONF_QUESTION] == "New question?"
     assert window.data[CONF_QUESTION] == "Question Window?"
-    assert entry.data[CONF_SKILL_ID] == "skill-id"
+    assert entry.data[CONF_INVOCATION_NAME] == "actionable notifications"
     await hass.async_block_till_done()
     await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_legacy_migration_preserves_options_and_does_not_repeat(hass) -> None:
-    """Migrate the latest conversation values and shared skill ID exactly once."""
+async def test_legacy_configuration_is_not_modified(hass) -> None:
+    """Ask for a fresh setup instead of silently deleting old beta data."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Old title",
@@ -223,21 +288,7 @@ async def test_legacy_migration_preserves_options_and_does_not_repeat(hass) -> N
         },
     )
     entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    assert entry.title == "Alexa Actionable Conversations"
-    assert entry.data == {CONF_SKILL_ID: "new-skill"}
-    assert entry.options == {}
-    subentry = next(iter(entry.subentries.values()))
-    assert subentry.title == "Edited title"
-    assert subentry.data[CONF_QUESTION] == "Edited question?"
-    assert subentry.data[CONF_ENABLED] is False
-    assert CONF_SKILL_ID not in subentry.data
-    assert await hass.config_entries.async_unload(entry.entry_id)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    assert len(entry.subentries) == 1
-    hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
-    await hass.async_block_till_done()
-    assert await hass.config_entries.async_unload(entry.entry_id)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    assert len(entry.subentries) == 0
-    await hass.config_entries.async_unload(entry.entry_id)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.data[CONF_QUESTION] == "Old question?"
+    assert entry.options[CONF_QUESTION] == "Edited question?"
+    assert entry.options[CONF_SKILL_ID] == "new-skill"

@@ -8,10 +8,13 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.alexa_actionable_conversations.const import (
     CONF_DEVICE_ID,
+    CONF_ALEXA_ENTITY_ID,
     CONF_ENABLED,
+    CONF_INVOCATION_NAME,
     CONF_NAME,
     CONF_NO_ACTIONS,
     CONF_QUESTION,
+    CONF_SKILL_ID,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
     CONF_YES_ACTIONS,
@@ -22,7 +25,26 @@ from custom_components.alexa_actionable_conversations.const import (
     RESPONSE_YES,
     SUBENTRY_TYPE_CONVERSATION,
     TRANSPORT_ALEXA_DEVICES,
+    TRANSPORT_ALEXA_MEDIA,
 )
+
+
+def _conversation_entry(*, domain, title, data):
+    """Create one conversation in its native Alexa Devices group."""
+    config = dict(data)
+    invocation = config.pop(CONF_INVOCATION_NAME)
+    config.pop(CONF_NAME, None)
+    return MockConfigEntry(
+        domain=domain,
+        title="Alexa Devices",
+        data={CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES, CONF_INVOCATION_NAME: invocation},
+        subentries_data=[{
+            "subentry_id": "conversation",
+            "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+            "title": title,
+            "data": config,
+        }],
+    )
 
 
 async def test_disabled_conversation_does_not_start(hass) -> None:
@@ -33,7 +55,7 @@ async def test_disabled_conversation_does_not_start(hass) -> None:
         "send_text_command",
         lambda call: launches.append(call.data),
     )
-    entry = MockConfigEntry(
+    entry = _conversation_entry(
         domain=DOMAIN,
         title="Doorbell",
         data={
@@ -75,7 +97,7 @@ def _multiple_conversation_entry():
     return MockConfigEntry(
         domain=DOMAIN,
         title="Alexa Actionable Conversations",
-        data={},
+        data={CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES, CONF_INVOCATION_NAME: "actionable notifications"},
         subentries_data=[
             {
                 "subentry_id": name,
@@ -135,6 +157,85 @@ async def test_conversations_share_queue_and_route_responses(hass) -> None:
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_groups_share_one_queue_and_survive_group_removal(hass) -> None:
+    """Keep the other group's question queued until the removed one finishes."""
+    calls = []
+    hass.services.async_register(
+        "alexa_devices", "send_text_command",
+        lambda call: calls.append(("devices", call.data)),
+    )
+    hass.services.async_register(
+        "media_player", "play_media",
+        lambda call: calls.append(("media", call.data)),
+    )
+    devices = _multiple_conversation_entry()
+    media = MockConfigEntry(
+        domain=DOMAIN,
+        title="Alexa Media Player",
+        data={CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA, CONF_SKILL_ID: "skill-id"},
+        subentries_data=[{
+            "subentry_id": "media",
+            "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+            "title": "Media question",
+            "data": {
+                CONF_TRIGGERS: [{"platform": "event", "event_type": "media"}],
+                CONF_QUESTION: "Media question?",
+                CONF_ALEXA_ENTITY_ID: "media_player.echo",
+                CONF_YES_ACTIONS: [],
+                CONF_NO_ACTIONS: [],
+            },
+        }],
+    )
+    devices.add_to_hass(hass)
+    media.add_to_hass(hass)
+    await asyncio.gather(
+        hass.config_entries.async_setup(devices.entry_id),
+        hass.config_entries.async_setup(media.entry_id),
+    )
+    hass.bus.async_fire("door")
+    hass.bus.async_fire("media")
+    await hass.async_block_till_done()
+    first = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+    assert [kind for kind, _ in calls] == ["devices"]
+
+    await hass.config_entries.async_remove(devices.entry_id)
+    await hass.async_block_till_done()
+    assert [kind for kind, _ in calls] == ["devices"]
+    hass.bus.async_fire(
+        EVENT_RESPONSE, {"event_id": first["event"], "event_response_type": RESPONSE_YES}
+    )
+    await hass.async_block_till_done()
+    assert [kind for kind, _ in calls] == ["devices", "media"]
+    assert calls[-1][1]["media_content_id"] == "skill-id"
+    assert json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)["text"] == "Media question?"
+    await hass.config_entries.async_unload(media.entry_id)
+
+
+async def test_devices_group_invocation_name_is_shared(hass) -> None:
+    """Changing group settings updates the invocation for all its conversations."""
+    launches = []
+    hass.services.async_register(
+        "alexa_devices", "send_text_command", lambda call: launches.append(call.data)
+    )
+    entry = _multiple_conversation_entry()
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    hass.config_entries.async_update_entry(
+        entry, options={CONF_INVOCATION_NAME: "new skill"}
+    )
+    await hass.async_block_till_done()
+    hass.bus.async_fire("door")
+    await hass.async_block_till_done()
+    first = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+    hass.bus.async_fire("window")
+    hass.bus.async_fire(
+        EVENT_RESPONSE, {"event_id": first["event"], "event_response_type": RESPONSE_NO}
+    )
+    await hass.async_block_till_done()
+    assert [call["text_command"] for call in launches] == ["open new skill", "open new skill"]
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_editing_another_conversation_preserves_active_question(hass) -> None:
     """Changing one subentry does not cancel an unrelated active question."""
     hass.services.async_register("alexa_devices", "send_text_command", lambda _call: None)
@@ -143,7 +244,7 @@ async def test_editing_another_conversation_preserves_active_question(hass) -> N
     await hass.config_entries.async_setup(entry.entry_id)
     hass.bus.async_fire("door")
     await hass.async_block_till_done()
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = hass.data[DOMAIN]["coordinator"]
     original = coordinator.active
     window = entry.subentries["window"]
     hass.config_entries.async_update_subentry(
@@ -209,7 +310,7 @@ async def test_removing_question_while_helper_update_is_pending(hass) -> None:
     entry = _multiple_conversation_entry()
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = hass.data[DOMAIN]["coordinator"]
     hass.bus.async_fire("door")
     await asyncio.wait_for(first_started.wait(), 1)
     hass.bus.async_fire("window")
@@ -248,7 +349,7 @@ async def test_removed_active_question_times_out_before_next(hass) -> None:
     hass.bus.async_fire("door")
     hass.bus.async_fire("window")
     await hass.async_block_till_done()
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = hass.data[DOMAIN]["coordinator"]
     event_id = coordinator.active.event_id
     hass.config_entries.async_remove_subentry(entry, "door")
     await hass.async_block_till_done()
@@ -271,7 +372,7 @@ async def test_event_trigger_launches_question_and_runs_yes_action(hass) -> None
         "record",
         lambda call: calls.append({"response": call.data["response"]}),
     )
-    entry = MockConfigEntry(
+    entry = _conversation_entry(
         domain=DOMAIN,
         title="Doorbell",
         data={
@@ -331,7 +432,7 @@ async def test_no_response_action_is_optional(hass) -> None:
         "send_text_command",
         lambda call: calls.append(call.data),
     )
-    entry = MockConfigEntry(
+    entry = _conversation_entry(
         domain=DOMAIN,
         title="Doorbell",
         data={
@@ -378,7 +479,7 @@ async def test_no_response_runs_configured_action(hass) -> None:
         "record",
         lambda call: calls.append({"response": call.data["response"]}),
     )
-    entry = MockConfigEntry(
+    entry = _conversation_entry(
         domain=DOMAIN,
         title="Doorbell",
         data={
@@ -430,7 +531,7 @@ async def test_stale_response_does_not_run_an_action(hass) -> None:
         "record",
         lambda call: calls.append({"response": call.data["response"]}),
     )
-    entry = MockConfigEntry(
+    entry = _conversation_entry(
         domain=DOMAIN,
         title="Doorbell",
         data={

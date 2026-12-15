@@ -2,10 +2,18 @@
   "config": {
     "step": {
       "user": {
-        "title": "Configuració d’Alexa",
-        "description": "Introdueix opcionalment l’ID de la skill per a Alexa Media Player. Alexa Devices no el necessita.",
+        "title": "Tria el mètode d’Alexa",
+        "description": "Tria el grup que vols crear.",
         "data": {
-          "skill_id": "ID de la skill Alexa Actionable Notifications"
+          "transport": "Mètode d’Alexa"
+        }
+      },
+      "settings": {
+        "title": "Configuració del grup",
+        "description": "Introdueix la configuració compartida per aquest mètode d’Alexa.",
+        "data": {
+          "skill_id": "ID de la skill Alexa Actionable Notifications",
+          "invocation_name": "Nom d’invocació de la skill"
         }
       }
     },
@@ -18,9 +26,10 @@
     "step": {
       "init": {
         "title": "Configuració d’Alexa",
-        "description": "Introdueix opcionalment l’ID de la skill per a Alexa Media Player. Alexa Devices no el necessita.",
+        "description": "Defineix l’ID o el nom d’invocació de la skill per a aquest mètode d’Alexa.",
         "data": {
-          "skill_id": "ID de la skill Alexa Actionable Notifications"
+          "skill_id": "ID de la skill Alexa Actionable Notifications",
+          "invocation_name": "Nom d’invocació de la skill"
         }
       }
     }
@@ -35,11 +44,10 @@
       "step": {
         "user": {
           "title": "Detalls de la conversa",
-          "description": "Tria el nom, el mètode per iniciar Alexa i si la conversa està activada.",
+          "description": "Tria el nom i si la conversa està activada.",
           "data": {
             "name": "Nom de la conversa",
-            "enabled": "Activa la conversa",
-            "transport": "Integració per iniciar Alexa"
+            "enabled": "Activa la conversa"
           }
         },
         "alexa": {
@@ -47,8 +55,7 @@
           "description": "Introdueix les dades de la integració d’Alexa seleccionada.",
           "data": {
             "alexa_entity_id": "Alexa Media Player",
-            "device_id": "Dispositiu Alexa",
-            "invocation_name": "Nom d'invocació de la skill"
+            "device_id": "Dispositiu Alexa"
           }
         },
         "question": {
@@ -69,11 +76,10 @@
         },
         "reconfigure": {
           "title": "Detalls de la conversa",
-          "description": "Tria el nom, el mètode per iniciar Alexa i si la conversa està activada.",
+          "description": "Tria el nom i si la conversa està activada.",
           "data": {
             "name": "Nom de la conversa",
-            "enabled": "Activa la conversa",
-            "transport": "Integració per iniciar Alexa"
+            "enabled": "Activa la conversa"
           }
         }
       },

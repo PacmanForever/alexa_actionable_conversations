@@ -3,6 +3,7 @@
 import json
 from unittest.mock import AsyncMock, patch
 
+import pytest
 import voluptuous as vol
 from homeassistant.exceptions import HomeAssistantError, TemplateError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -29,6 +30,7 @@ from custom_components.alexa_actionable_conversations.const import (
     EVENT_RESPONSE,
     INPUT_TEXT_ENTITY,
     RESPONSE_YES,
+    SUBENTRY_TYPE_CONVERSATION,
     TRANSPORT_ALEXA_DEVICES,
     TRANSPORT_ALEXA_MEDIA,
 )
@@ -50,11 +52,26 @@ def _config(**overrides):
 
 
 def _entry(**overrides) -> MockConfigEntry:
-    """Create an entry for a single UI-configured conversation."""
+    """Create a group with one configured conversation."""
+    config = _config(**overrides)
+    name = config.pop(CONF_NAME)
+    transport = config[CONF_TRANSPORT]
+    invocation = config.get(CONF_INVOCATION_NAME, "")
+    skill_id = config.get(CONF_SKILL_ID, "")
     return MockConfigEntry(
         domain=DOMAIN,
-        title="Doorbell",
-        data=_config(**overrides),
+        title="Alexa Devices",
+        data={
+            CONF_TRANSPORT: transport,
+            CONF_INVOCATION_NAME: invocation,
+            CONF_SKILL_ID: skill_id,
+        },
+        subentries_data=[{
+            "subentry_id": "conversation",
+            "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+            "title": name,
+            "data": config,
+        }],
     )
 
 
@@ -93,7 +110,6 @@ async def test_validation_requires_alexa_devices_fields(hass) -> None:
 
     assert errors == {
         CONF_DEVICE_ID: "required",
-        CONF_INVOCATION_NAME: "required",
     }
 
 
@@ -180,6 +196,14 @@ async def test_alexa_media_player_launch_requires_shared_skill_id(hass) -> None:
         raise AssertionError("Expected missing shared skill ID to fail")
 
 
+async def test_alexa_devices_launch_requires_shared_invocation_name(hass) -> None:
+    """Explain where to configure the invocation name when it is missing."""
+    config = _config(**{CONF_INVOCATION_NAME: ""})
+    conversation = _Conversation(hass, _entry(**config), config)
+    with pytest.raises(HomeAssistantError, match="Alexa Devices general settings"):
+        await conversation.async_launch(None)
+
+
 async def test_unsupported_launch_transport_raises(hass) -> None:
     """Fail explicitly when a stored entry contains an unknown transport."""
     conversation = _Conversation(
@@ -234,7 +258,7 @@ async def test_input_text_service_failure_clears_active_question(hass) -> None:
         hass.bus.async_fire("doorbell")
         await hass.async_block_till_done()
 
-    assert hass.data[DOMAIN][entry.entry_id].active is None
+    assert hass.data[DOMAIN]["coordinator"].active is None
     notify.assert_called_once()
     await hass.config_entries.async_unload(entry.entry_id)
 
@@ -283,7 +307,7 @@ async def test_alexa_launch_failure_creates_notification(hass) -> None:
         hass.bus.async_fire("doorbell")
         await hass.async_block_till_done()
 
-    conversation = hass.data[DOMAIN][entry.entry_id]
+    conversation = hass.data[DOMAIN]["coordinator"]
     assert conversation.active is None
     notify.assert_called_once()
     await hass.config_entries.async_unload(entry.entry_id)
@@ -328,7 +352,7 @@ async def test_response_errors_and_unrecognized_events(hass) -> None:
         hass.bus.async_fire(EVENT_RESPONSE, event_data)
         await hass.async_block_till_done()
 
-    assert hass.data[DOMAIN][entry.entry_id].active is not None
+    assert hass.data[DOMAIN]["coordinator"].active is not None
     with patch(
         "custom_components.alexa_actionable_conversations.persistent_notification.async_create"
     ) as notify:
@@ -342,7 +366,7 @@ async def test_response_errors_and_unrecognized_events(hass) -> None:
         )
         await hass.async_block_till_done()
 
-    assert hass.data[DOMAIN][entry.entry_id].active is None
+    assert hass.data[DOMAIN]["coordinator"].active is None
     notify.assert_called_once()
     await hass.config_entries.async_unload(entry.entry_id)
 
@@ -361,7 +385,7 @@ async def test_timeout_releases_queue_and_ignores_stale_timeout(hass) -> None:
 
     hass.bus.async_fire("doorbell")
     await hass.async_block_till_done()
-    conversation = hass.data[DOMAIN][entry.entry_id]
+    conversation = hass.data[DOMAIN]["coordinator"]
     first_state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
     hass.bus.async_fire("doorbell")
     await hass.async_block_till_done()

@@ -6,7 +6,6 @@ import asyncio
 from collections import deque
 from dataclasses import dataclass
 import logging
-from types import MappingProxyType
 from typing import Any
 from uuid import uuid4
 
@@ -14,17 +13,17 @@ from homeassistant import config_entries
 from homeassistant.components import media_player, persistent_notification
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import Context, Event, HomeAssistant
-from homeassistant.exceptions import HomeAssistantError, TemplateError
+from homeassistant.exceptions import ConfigEntryError, HomeAssistantError, TemplateError
 from homeassistant.helpers import script, trigger
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.template import Template
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
+    CONF_BOOTSTRAP,
     CONF_DEVICE_ID,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
-    CONF_NAME,
     CONF_NO_ACTIONS,
     CONF_QUESTION,
     CONF_SKILL_ID,
@@ -44,9 +43,6 @@ from .const import (
 from .helpers import build_notification_state
 
 _LOGGER = logging.getLogger(__name__)
-_LEGACY_CONVERSATION_ID = "legacy-conversation"
-
-
 @dataclass
 class _Question:
     """A queued question with its conversation and trigger context."""
@@ -123,6 +119,11 @@ class _Conversation:
             return
 
         if self.config[CONF_TRANSPORT] == TRANSPORT_ALEXA_DEVICES:
+            if not (self.config.get(CONF_INVOCATION_NAME) or "").strip():
+                raise HomeAssistantError(
+                    "Set the shared skill invocation name under the Alexa Devices "
+                    "general settings."
+                )
             await self.hass.services.async_call(
                 "alexa_devices",
                 "send_text_command",
@@ -160,7 +161,7 @@ class _Coordinator:
 
     def __init__(self, hass: HomeAssistant, entry: config_entries.ConfigEntry) -> None:
         self.hass = hass
-        self.entry = entry
+        self.entries = {entry.entry_id: entry}
         self.conversations: dict[str, _Conversation] = {}
         self.queue: deque[_Question] = deque()
         self.active: _ActiveQuestion | None = None
@@ -175,25 +176,30 @@ class _Coordinator:
         async with self._update_lock:
             if self._closed:
                 return
-            global_config = {**self.entry.data, **self.entry.options}
             desired = {
                 subentry.subentry_id: (
+                    entry,
                     subentry.title,
                     {
                         **dict(subentry.data),
-                        **(
-                            {CONF_SKILL_ID: global_config.get(CONF_SKILL_ID, "")}
-                            if subentry.data.get(CONF_TRANSPORT) == TRANSPORT_ALEXA_MEDIA
-                            else {}
+                        CONF_TRANSPORT: entry.data[CONF_TRANSPORT],
+                        CONF_SKILL_ID: entry.options.get(
+                            CONF_SKILL_ID, entry.data.get(CONF_SKILL_ID, "")
+                        ),
+                        CONF_INVOCATION_NAME: entry.options.get(
+                            CONF_INVOCATION_NAME,
+                            entry.data.get(CONF_INVOCATION_NAME, ""),
                         ),
                     },
                 )
-                for subentry in self.entry.subentries.values()
+                for entry in self.entries.values()
+                for subentry in entry.subentries.values()
                 if subentry.subentry_type == SUBENTRY_TYPE_CONVERSATION
                 and subentry.data.get(CONF_ENABLED, True)
             }
             for subentry_id, conversation in list(self.conversations.items()):
                 if desired.get(subentry_id) == (
+                    conversation.entry,
                     conversation.title,
                     conversation.source_config,
                 ):
@@ -213,7 +219,7 @@ class _Coordinator:
                     self.finish_active()
                 del self.conversations[subentry_id]
 
-            for subentry_id, (title, config) in desired.items():
+            for subentry_id, (entry, title, config) in desired.items():
                 if subentry_id in self.conversations:
                     continue
                 source_config = dict(config)
@@ -228,7 +234,7 @@ class _Coordinator:
                 )
                 conversation = _Conversation(
                     self.hass,
-                    self.entry,
+                    entry,
                     config,
                     title=title,
                     subentry_id=subentry_id,
@@ -409,57 +415,81 @@ class _Coordinator:
             self.shutdown()
 
 
-def _migrate_legacy_conversation(
+async def _async_create_other_group(
     hass: HomeAssistant, entry: config_entries.ConfigEntry
 ) -> None:
-    """Move the original single conversation into a subentry."""
-    config = {**entry.data, **entry.options}
-    if CONF_QUESTION not in config:
-        return
-    if not any(
-        subentry.unique_id == _LEGACY_CONVERSATION_ID
-        for subentry in entry.subentries.values()
-    ):
-        conversation = {
-            key: value for key, value in config.items()
-            if key not in (CONF_NAME, CONF_SKILL_ID)
-        }
-        hass.config_entries.async_add_subentry(
-            entry,
-            config_entries.ConfigSubentry(
-                data=MappingProxyType(conversation),
-                subentry_type=SUBENTRY_TYPE_CONVERSATION,
-                title=config.get(CONF_NAME, entry.title),
-                unique_id=_LEGACY_CONVERSATION_ID,
-            ),
-        )
-    hass.config_entries.async_update_entry(
-        entry,
-        title="Alexa Actionable Conversations",
-        data={CONF_SKILL_ID: config.get(CONF_SKILL_ID, "")},
-        options={},
+    """Create the other group once, without recreating groups deleted later."""
+    transport = (
+        TRANSPORT_ALEXA_DEVICES
+        if entry.data[CONF_TRANSPORT] == TRANSPORT_ALEXA_MEDIA
+        else TRANSPORT_ALEXA_MEDIA
     )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": config_entries.SOURCE_IMPORT},
+        data={CONF_TRANSPORT: transport},
+    )
+    if result["type"] == "abort" and result["reason"] != "already_configured":
+        raise HomeAssistantError(f"Could not create {transport} group: {result['reason']}")
+    if result["type"] not in ("abort", "create_entry"):
+        raise HomeAssistantError(f"Could not create {transport} group: {result['type']}")
+    if hass.config_entries.async_get_entry(entry.entry_id) is not None:
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_BOOTSTRAP: False}
+        )
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: config_entries.ConfigEntry
 ) -> bool:
-    """Set up the shared coordinator and all configured conversations."""
-    _migrate_legacy_conversation(hass, entry)
-    coordinator = _Coordinator(hass, entry)
+    """Set up one group within the shared coordinator."""
+    if (
+        CONF_QUESTION in entry.data
+        or CONF_QUESTION in entry.options
+        or entry.data.get(CONF_TRANSPORT)
+        not in (TRANSPORT_ALEXA_MEDIA, TRANSPORT_ALEXA_DEVICES)
+    ):
+        raise ConfigEntryError(
+            "The previous beta configuration is not compatible. Remove and add "
+            "the integration again to set up the Alexa groups."
+        )
+    domain_data = hass.data.setdefault(DOMAIN, {})
+    lock = domain_data.setdefault("lock", asyncio.Lock())
+    async with lock:
+        return await _async_setup_group(hass, entry, domain_data)
+
+
+async def _async_setup_group(
+    hass: HomeAssistant,
+    entry: config_entries.ConfigEntry,
+    domain_data: dict[str, Any],
+) -> bool:
+    """Attach the group to the shared coordinator."""
+    coordinator = domain_data.get("coordinator")
+    is_first = coordinator is None
+    if is_first:
+        coordinator = _Coordinator(hass, entry)
+    else:
+        coordinator.entries[entry.entry_id] = entry
     ready = False
     try:
         await coordinator.async_update()
         ready = True
     finally:
         if not ready:
-            coordinator.shutdown()
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
-    entry.async_on_unload(
-        hass.bus.async_listen(EVENT_RESPONSE, coordinator.async_handle_event)
-    )
-    entry.async_on_unload(coordinator.shutdown)
+            coordinator.entries.pop(entry.entry_id, None)
+            if is_first:
+                coordinator.shutdown()
+            else:
+                await coordinator.async_update()
+    if is_first:
+        domain_data["coordinator"] = coordinator
+        domain_data["remove_listener"] = hass.bus.async_listen(
+            EVENT_RESPONSE, coordinator.async_handle_event
+        )
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
+    if entry.data.get(CONF_BOOTSTRAP):
+        hass.async_create_task(_async_create_other_group(hass, entry))
     return True
 
 
@@ -467,10 +497,18 @@ async def async_unload_entry(
     hass: HomeAssistant, entry: config_entries.ConfigEntry
 ) -> bool:
     """Unload the shared coordinator."""
-    coordinators = hass.data.get(DOMAIN, {})
-    if coordinator := coordinators.get(entry.entry_id):
-        await coordinator.async_shutdown()
-        coordinators.pop(entry.entry_id)
+    domain_data = hass.data.get(DOMAIN, {})
+    if lock := domain_data.get("lock"):
+        async with lock:
+            if coordinator := domain_data.get("coordinator"):
+                coordinator.entries.pop(entry.entry_id, None)
+                if coordinator.entries:
+                    await coordinator.async_update()
+                else:
+                    await coordinator.async_shutdown()
+                    domain_data["remove_listener"]()
+                    domain_data.pop("coordinator")
+                    domain_data.pop("remove_listener")
     return True
 
 
@@ -478,5 +516,5 @@ async def _async_update_listener(
     hass: HomeAssistant, entry: config_entries.ConfigEntry
 ) -> None:
     """Apply changes to global settings and conversation subentries."""
-    if coordinator := hass.data.get(DOMAIN, {}).get(entry.entry_id):
+    if coordinator := hass.data.get(DOMAIN, {}).get("coordinator"):
         await coordinator.async_update()
