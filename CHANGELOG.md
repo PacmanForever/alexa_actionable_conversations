@@ -1,5 +1,11 @@
 # Alexa Actionable Conversations changelog
 
+## 0.3.0
+
+- Add independent conversation subentries and a shared queue for questions from all conversations.
+- Migrate existing conversations and shared Alexa settings automatically.
+- Separate optional global Alexa settings from conversation setup and translate duplicate-setup messages.
+
 ## 0.2.2
 
 - Preserve existing conversation values throughout the multi-step edit flow.

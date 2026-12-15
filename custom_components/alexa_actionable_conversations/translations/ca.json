@@ -2,103 +2,90 @@
   "config": {
     "step": {
       "user": {
-        "title": "Detalls de la conversa",
-        "description": "Tria el nom, el mètode per iniciar Alexa i si la conversa està activada.",
-        "data": {
-          "name": "Nom de la conversa",
-          "enabled": "Activa la conversa",
-          "transport": "Integració per iniciar Alexa"
-        }
-      },
-      "alexa": {
         "title": "Configuració d’Alexa",
-        "description": "Introdueix les dades de la integració d’Alexa seleccionada.",
+        "description": "Introdueix opcionalment l’ID de la skill per a Alexa Media Player. Alexa Devices no el necessita.",
         "data": {
-          "alexa_entity_id": "Alexa Media Player",
-          "device_id": "Dispositiu Alexa",
-          "invocation_name": "Nom d'invocació de la skill"
-        }
-      },
-      "question": {
-        "title": "Disparador i pregunta",
-        "description": "Tria quan s’iniciarà la conversa i què preguntarà Alexa.",
-        "data": {
-          "triggers": "Disparador",
-          "question": "Pregunta"
-        }
-      },
-      "actions": {
-        "title": "Accions de resposta",
-        "description": "Tria les accions que s’executaran per a cada resposta.",
-        "data": {
-          "yes_actions": "Acció si la resposta és sí",
-          "no_actions": "Acció si la resposta és no"
+          "skill_id": "ID de la skill Alexa Actionable Notifications"
         }
       }
     },
-    "error": {
-      "required": "Aquest camp és obligatori.",
-      "invalid_transport": "Tria una integració compatible per iniciar Alexa.",
-      "invalid_triggers": "Un o més disparadors no són vàlids.",
-      "invalid_actions": "Una o més accions no són vàlides."
+    "abort": {
+      "already_configured": "Aquesta integració ja està configurada.",
+      "single_instance_allowed": "Aquesta integració ja està configurada."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Configuració de la integració",
-        "menu_options": {
-          "conversation": "Edita la conversa",
-          "alexa_settings": "Configuració general d’Alexa"
-        }
-      },
-      "conversation": {
-        "title": "Detalls de la conversa",
-        "description": "Tria el nom, el mètode per iniciar Alexa i si la conversa està activada.",
-        "data": {
-          "name": "Nom de la conversa",
-          "enabled": "Activa la conversa",
-          "transport": "Integració per iniciar Alexa"
-        }
-      },
-      "alexa": {
         "title": "Configuració d’Alexa",
-        "description": "Introdueix les dades de la integració d’Alexa seleccionada.",
-        "data": {
-          "alexa_entity_id": "Alexa Media Player",
-          "device_id": "Dispositiu Alexa",
-          "invocation_name": "Nom d'invocació de la skill"
-        }
-      },
-      "alexa_settings": {
-        "title": "Configuració general d’Alexa",
-        "description": "Defineix l’ID de la skill compartit per les converses d’Alexa Media Player.",
+        "description": "Introdueix opcionalment l’ID de la skill per a Alexa Media Player. Alexa Devices no el necessita.",
         "data": {
           "skill_id": "ID de la skill Alexa Actionable Notifications"
         }
-      },
-      "question": {
-        "title": "Disparador i pregunta",
-        "description": "Tria quan s’iniciarà la conversa i què preguntarà Alexa.",
-        "data": {
-          "triggers": "Disparador",
-          "question": "Pregunta"
-        }
-      },
-      "actions": {
-        "title": "Accions de resposta",
-        "description": "Tria les accions que s’executaran per a cada resposta.",
-        "data": {
-          "yes_actions": "Acció si la resposta és sí",
-          "no_actions": "Acció si la resposta és no"
-        }
       }
-    },
-    "error": {
-      "required": "Aquest camp és obligatori.",
-      "invalid_transport": "Tria una integració compatible per iniciar Alexa.",
-      "invalid_triggers": "Un o més disparadors no són vàlids.",
-      "invalid_actions": "Una o més accions no són vàlides."
+    }
+  },
+  "config_subentries": {
+    "conversation": {
+      "entry_type": "Conversa",
+      "initiate_flow": {
+        "user": "Nova conversa",
+        "reconfigure": "Reconfigura la conversa"
+      },
+      "step": {
+        "user": {
+          "title": "Detalls de la conversa",
+          "description": "Tria el nom, el mètode per iniciar Alexa i si la conversa està activada.",
+          "data": {
+            "name": "Nom de la conversa",
+            "enabled": "Activa la conversa",
+            "transport": "Integració per iniciar Alexa"
+          }
+        },
+        "alexa": {
+          "title": "Configuració d’Alexa",
+          "description": "Introdueix les dades de la integració d’Alexa seleccionada.",
+          "data": {
+            "alexa_entity_id": "Alexa Media Player",
+            "device_id": "Dispositiu Alexa",
+            "invocation_name": "Nom d'invocació de la skill"
+          }
+        },
+        "question": {
+          "title": "Disparador i pregunta",
+          "description": "Tria quan s’iniciarà la conversa i què preguntarà Alexa.",
+          "data": {
+            "triggers": "Disparador",
+            "question": "Pregunta"
+          }
+        },
+        "actions": {
+          "title": "Accions de resposta",
+          "description": "Tria les accions que s’executaran per a cada resposta.",
+          "data": {
+            "yes_actions": "Acció si la resposta és sí",
+            "no_actions": "Acció si la resposta és no"
+          }
+        },
+        "reconfigure": {
+          "title": "Detalls de la conversa",
+          "description": "Tria el nom, el mètode per iniciar Alexa i si la conversa està activada.",
+          "data": {
+            "name": "Nom de la conversa",
+            "enabled": "Activa la conversa",
+            "transport": "Integració per iniciar Alexa"
+          }
+        }
+      },
+      "error": {
+        "required": "Aquest camp és obligatori.",
+        "invalid_transport": "Tria una integració compatible per iniciar Alexa.",
+        "invalid_triggers": "Un o més disparadors no són vàlids.",
+        "invalid_actions": "Una o més accions no són vàlides."
+      },
+      "abort": {
+        "reconfigure_successful": "Conversa actualitzada."
+      }
     }
   }
 }

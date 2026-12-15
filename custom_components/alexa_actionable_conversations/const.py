@@ -1,6 +1,7 @@
 """Constants for Alexa Actionable Conversations."""
 
 DOMAIN = "alexa_actionable_conversations"
+SUBENTRY_TYPE_CONVERSATION = "conversation"
 
 CONF_NAME = "name"
 CONF_ENABLED = "enabled"

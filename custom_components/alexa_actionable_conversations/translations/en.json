@@ -1,0 +1,91 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Alexa settings",
+        "description": "Optionally enter the skill ID for Alexa Media Player. Alexa Devices does not require it.",
+        "data": {
+          "skill_id": "Alexa Actionable Notifications skill ID"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This integration is already configured.",
+      "single_instance_allowed": "This integration is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alexa settings",
+        "description": "Optionally enter the skill ID for Alexa Media Player. Alexa Devices does not require it.",
+        "data": {
+          "skill_id": "Alexa Actionable Notifications skill ID"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "conversation": {
+      "entry_type": "Conversation",
+      "initiate_flow": {
+        "user": "New conversation",
+        "reconfigure": "Reconfigure conversation"
+      },
+      "step": {
+        "user": {
+          "title": "Conversation details",
+          "description": "Choose a name, Alexa launch method, and whether this conversation is enabled.",
+          "data": {
+            "name": "Conversation name",
+            "enabled": "Enable conversation",
+            "transport": "Alexa launch integration"
+          }
+        },
+        "alexa": {
+          "title": "Alexa settings",
+          "description": "Enter the settings for the selected Alexa launch integration.",
+          "data": {
+            "alexa_entity_id": "Alexa Media Player",
+            "device_id": "Alexa device",
+            "invocation_name": "Skill invocation name"
+          }
+        },
+        "question": {
+          "title": "Trigger and question",
+          "description": "Choose when the conversation should start and what Alexa should ask.",
+          "data": {
+            "triggers": "Trigger",
+            "question": "Question"
+          }
+        },
+        "actions": {
+          "title": "Response actions",
+          "description": "Choose the actions to run for each answer.",
+          "data": {
+            "yes_actions": "Action when the answer is yes",
+            "no_actions": "Action when the answer is no"
+          }
+        },
+        "reconfigure": {
+          "title": "Conversation details",
+          "description": "Choose a name, Alexa launch method, and whether this conversation is enabled.",
+          "data": {
+            "name": "Conversation name",
+            "enabled": "Enable conversation",
+            "transport": "Alexa launch integration"
+          }
+        }
+      },
+      "error": {
+        "required": "This field is required.",
+        "invalid_transport": "Select a supported Alexa launch integration.",
+        "invalid_triggers": "One or more triggers are invalid.",
+        "invalid_actions": "One or more actions are invalid."
+      },
+      "abort": {
+        "reconfigure_successful": "Conversation updated."
+      }
+    }
+  }
+}

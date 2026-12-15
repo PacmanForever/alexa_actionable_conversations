@@ -2,103 +2,90 @@
   "config": {
     "step": {
       "user": {
-        "title": "Detalles de la conversación",
-        "description": "Elige un nombre, el método para iniciar Alexa y si la conversación está activada.",
-        "data": {
-          "name": "Nombre de la conversación",
-          "enabled": "Activar conversación",
-          "transport": "Integración para iniciar Alexa"
-        }
-      },
-      "alexa": {
         "title": "Configuración de Alexa",
-        "description": "Introduce los datos de la integración de Alexa seleccionada.",
+        "description": "Introduce opcionalmente el ID de la skill para Alexa Media Player. Alexa Devices no lo necesita.",
         "data": {
-          "alexa_entity_id": "Alexa Media Player",
-          "device_id": "Dispositivo Alexa",
-          "invocation_name": "Nombre de invocación de la skill"
-        }
-      },
-      "question": {
-        "title": "Disparador y pregunta",
-        "description": "Elige cuándo se iniciará la conversación y qué preguntará Alexa.",
-        "data": {
-          "triggers": "Disparador",
-          "question": "Pregunta"
-        }
-      },
-      "actions": {
-        "title": "Acciones de respuesta",
-        "description": "Elige las acciones que se ejecutarán para cada respuesta.",
-        "data": {
-          "yes_actions": "Acción si la respuesta es sí",
-          "no_actions": "Acción si la respuesta es no"
+          "skill_id": "ID de la skill Alexa Actionable Notifications"
         }
       }
     },
-    "error": {
-      "required": "Este campo es obligatorio.",
-      "invalid_transport": "Selecciona una integración de Alexa compatible.",
-      "invalid_triggers": "Uno o más disparadores no son válidos.",
-      "invalid_actions": "Una o más acciones no son válidas."
+    "abort": {
+      "already_configured": "Esta integración ya está configurada.",
+      "single_instance_allowed": "Esta integración ya está configurada."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Configuración de la integración",
-        "menu_options": {
-          "conversation": "Editar conversación",
-          "alexa_settings": "Configuración general de Alexa"
-        }
-      },
-      "conversation": {
-        "title": "Detalles de la conversación",
-        "description": "Elige un nombre, el método para iniciar Alexa y si la conversación está activada.",
-        "data": {
-          "name": "Nombre de la conversación",
-          "enabled": "Activar conversación",
-          "transport": "Integración para iniciar Alexa"
-        }
-      },
-      "alexa": {
         "title": "Configuración de Alexa",
-        "description": "Introduce los datos de la integración de Alexa seleccionada.",
-        "data": {
-          "alexa_entity_id": "Alexa Media Player",
-          "device_id": "Dispositivo Alexa",
-          "invocation_name": "Nombre de invocación de la skill"
-        }
-      },
-      "alexa_settings": {
-        "title": "Configuración general de Alexa",
-        "description": "Define el ID de la skill compartido por las conversaciones de Alexa Media Player.",
+        "description": "Introduce opcionalmente el ID de la skill para Alexa Media Player. Alexa Devices no lo necesita.",
         "data": {
           "skill_id": "ID de la skill Alexa Actionable Notifications"
         }
-      },
-      "question": {
-        "title": "Disparador y pregunta",
-        "description": "Elige cuándo se iniciará la conversación y qué preguntará Alexa.",
-        "data": {
-          "triggers": "Disparador",
-          "question": "Pregunta"
-        }
-      },
-      "actions": {
-        "title": "Acciones de respuesta",
-        "description": "Elige las acciones que se ejecutarán para cada respuesta.",
-        "data": {
-          "yes_actions": "Acción si la respuesta es sí",
-          "no_actions": "Acción si la respuesta es no"
-        }
       }
-    },
-    "error": {
-      "required": "Este campo es obligatorio.",
-      "invalid_transport": "Selecciona una integración de Alexa compatible.",
-      "invalid_triggers": "Uno o más disparadores no son válidos.",
-      "invalid_actions": "Una o más acciones no son válidas."
+    }
+  },
+  "config_subentries": {
+    "conversation": {
+      "entry_type": "Conversación",
+      "initiate_flow": {
+        "user": "Nueva conversación",
+        "reconfigure": "Reconfigurar conversación"
+      },
+      "step": {
+        "user": {
+          "title": "Detalles de la conversación",
+          "description": "Elige un nombre, el método para iniciar Alexa y si la conversación está activada.",
+          "data": {
+            "name": "Nombre de la conversación",
+            "enabled": "Activar conversación",
+            "transport": "Integración para iniciar Alexa"
+          }
+        },
+        "alexa": {
+          "title": "Configuración de Alexa",
+          "description": "Introduce los datos de la integración de Alexa seleccionada.",
+          "data": {
+            "alexa_entity_id": "Alexa Media Player",
+            "device_id": "Dispositivo Alexa",
+            "invocation_name": "Nombre de invocación de la skill"
+          }
+        },
+        "question": {
+          "title": "Disparador y pregunta",
+          "description": "Elige cuándo se iniciará la conversación y qué preguntará Alexa.",
+          "data": {
+            "triggers": "Disparador",
+            "question": "Pregunta"
+          }
+        },
+        "actions": {
+          "title": "Acciones de respuesta",
+          "description": "Elige las acciones que se ejecutarán para cada respuesta.",
+          "data": {
+            "yes_actions": "Acción si la respuesta es sí",
+            "no_actions": "Acción si la respuesta es no"
+          }
+        },
+        "reconfigure": {
+          "title": "Detalles de la conversación",
+          "description": "Elige un nombre, el método para iniciar Alexa y si la conversación está activada.",
+          "data": {
+            "name": "Nombre de la conversación",
+            "enabled": "Activar conversación",
+            "transport": "Integración para iniciar Alexa"
+          }
+        }
+      },
+      "error": {
+        "required": "Este campo es obligatorio.",
+        "invalid_transport": "Selecciona una integración de Alexa compatible.",
+        "invalid_triggers": "Uno o más disparadores no son válidos.",
+        "invalid_actions": "Una o más acciones no son válidas."
+      },
+      "abort": {
+        "reconfigure_successful": "Conversación actualizada."
+      }
     }
   }
 }

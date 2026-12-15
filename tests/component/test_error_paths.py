@@ -363,7 +363,8 @@ async def test_timeout_releases_queue_and_ignores_stale_timeout(hass) -> None:
     await hass.async_block_till_done()
     conversation = hass.data[DOMAIN][entry.entry_id]
     first_state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
-    await conversation.async_triggered({}, None)
+    hass.bus.async_fire("doorbell")
+    await hass.async_block_till_done()
     await conversation.async_handle_timeout("old-request")
     assert conversation.active is not None
     assert len(launches) == 1
