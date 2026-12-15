@@ -65,7 +65,7 @@ def conversation_display_title(
         )
         else "▪️"
     )
-    return f"{incoming} {trigger} {name} {outgoing}"
+    return f"{name} {incoming} {trigger} {outgoing}"
 
 
 def build_notification_state(

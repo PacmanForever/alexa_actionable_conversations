@@ -1,5 +1,9 @@
 # Alexa Actionable Conversations changelog
 
+## 0.8.5
+
+- Place the three conversation status indicators after the conversation name.
+
 ## 0.8.4
 
 - Distinguish incoming and outgoing conversation links with fixed icon positions.
