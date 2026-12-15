@@ -782,6 +782,31 @@ async def test_editing_another_conversation_preserves_active_question(hass) -> N
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_subentry_titles_reconcile_on_load_and_update(hass) -> None:
+    """Update old titles at setup and refresh them after subentry changes."""
+    hass.config.language = "en"
+    entry = _multiple_conversation_entry()
+    entry.add_to_hass(hass)
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    door = entry.subentries["door"]
+    assert door.data[CONF_NAME] == "door"
+    assert door.title == "door · With trigger · No continuations"
+    assert hass.data[DOMAIN]["coordinator"].conversations[
+        f"{entry.entry_id}/door"
+    ].title == "door"
+
+    data = dict(door.data)
+    data[CONF_TRIGGERS] = []
+    data[CONF_RESPONSE_NEXT] = f"{entry.entry_id}/window"
+    hass.config_entries.async_update_subentry(entry, door, data=data)
+    await hass.async_block_till_done()
+
+    assert door.title == "door · No trigger · Has continuations"
+    assert door.data[CONF_NAME] == "door"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_removing_active_conversation_waits_before_starting_next(hass) -> None:
     """Keep the shared state reserved until the removed question finishes."""
     launches = []

@@ -1,5 +1,9 @@
 # Alexa Actionable Conversations changelog
 
+## 0.8.2
+
+- Refresh conversation trigger and continuation status in titles when the integration loads or a conversation changes.
+
 ## 0.8.1
 
 - Fix Hassfest validation for translated conversation status labels.

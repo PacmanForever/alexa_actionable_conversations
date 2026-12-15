@@ -13,7 +13,6 @@ from custom_components.alexa_actionable_conversations.config_flow import (
     _alexa_media_entity_ids,
     _actions_schema,
     _basic_schema,
-    _conversation_display_title,
     _continuations_schema,
     _global_schema,
     _question_schema,
@@ -45,6 +44,9 @@ from custom_components.alexa_actionable_conversations.const import (
     SUBENTRY_TYPE_CONVERSATION,
     TRANSPORT_ALEXA_DEVICES,
     TRANSPORT_ALEXA_MEDIA,
+)
+from custom_components.alexa_actionable_conversations.helpers import (
+    async_conversation_display_title,
 )
 
 
@@ -176,7 +178,7 @@ async def test_conversation_display_title_is_translated(
     hass.config.language = language
     name = "Entry" if language == "en" else "Entrada"
 
-    assert await _conversation_display_title(hass, name, data) == expected
+    assert await async_conversation_display_title(hass, name, data) == expected
 
 
 def test_chain_limit_schema_has_a_default_and_hard_maximum() -> None:

@@ -16,7 +16,6 @@ from homeassistant.helpers import (
     selector,
     trigger,
 )
-from homeassistant.helpers.translation import async_get_translations
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
@@ -46,7 +45,7 @@ from .const import (
     TRANSPORT_ALEXA_DEVICES,
     TRANSPORT_ALEXA_MEDIA,
 )
-from .helpers import conversation_ref
+from .helpers import async_conversation_display_title, conversation_ref
 
 _ALEXA_MEDIA_SPEAKER_GROUP_MODEL_ID = "A3C9PE6TNYLTCH"
 
@@ -205,37 +204,6 @@ def _conversation_options(hass: HomeAssistant, defaults: dict[str, Any]) -> list
             )
             known_values.add(value)
     return options
-
-
-async def _conversation_display_title(
-    hass: HomeAssistant, name: str, data: dict[str, Any]
-) -> str:
-    """Include translated trigger and continuation status in the subentry title."""
-    translations = await async_get_translations(
-        hass, hass.config.language, "config_subentries", {DOMAIN}
-    )
-    prefix = (
-        f"component.{DOMAIN}.config_subentries.conversation."
-        "step.reconfigure.data."
-    )
-    trigger_status = "has_trigger" if data.get(CONF_TRIGGERS) else "no_trigger"
-    continuation_status = (
-        "has_continuation"
-        if any(
-            data.get(key)
-            for key in (
-                CONF_RESPONSE_NEXT,
-                CONF_YES_NEXT,
-                CONF_NO_NEXT,
-                CONF_NONE_NEXT,
-            )
-        )
-        else "no_continuation"
-    )
-    return (
-        f"{name} · {translations[prefix + trigger_status]} · "
-        f"{translations[prefix + continuation_status]}"
-    )
 
 
 def _actions_schema(defaults: dict[str, Any]) -> vol.Schema:
@@ -684,7 +652,7 @@ class ConversationSubentryFlow(_ConversationFlow):
         data = dict(self._conversation_data)
         name = data[CONF_NAME].strip()
         data[CONF_NAME] = name
-        title = await _conversation_display_title(self.hass, name, data)
+        title = await async_conversation_display_title(self.hass, name, data)
         if self.source == config_entries.SOURCE_RECONFIGURE:
             return self.async_update_and_abort(
                 self._get_entry(),

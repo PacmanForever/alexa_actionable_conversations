@@ -64,7 +64,11 @@ from .const import (
     TRANSPORT_ALEXA_DEVICES,
     TRANSPORT_ALEXA_MEDIA,
 )
-from .helpers import build_notification_state, conversation_ref
+from .helpers import (
+    async_conversation_display_title,
+    build_notification_state,
+    conversation_ref,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -249,6 +253,19 @@ class _Coordinator:
         async with self._update_lock:
             if self._closed:
                 return
+            for entry in self.entries.values():
+                for subentry in entry.subentries.values():
+                    if subentry.subentry_type != SUBENTRY_TYPE_CONVERSATION:
+                        continue
+                    data = dict(subentry.data)
+                    name = data.setdefault(CONF_NAME, subentry.title)
+                    title = await async_conversation_display_title(
+                        self.hass, name, data
+                    )
+                    if title != subentry.title or data != subentry.data:
+                        self.hass.config_entries.async_update_subentry(
+                            entry, subentry, title=title, data=data
+                        )
             desired = {
                 conversation_ref(entry.entry_id, subentry.subentry_id): (
                     entry,
