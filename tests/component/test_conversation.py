@@ -11,6 +11,7 @@ from custom_components.alexa_actionable_conversations.const import (
     CONF_DEVICE_ID,
     CONF_ALEXA_ENTITY_ID,
     CONF_CHAIN_LIMIT,
+    CONF_CONDITIONS,
     CONF_DATE_TIME_NEXT,
     CONF_DURATION_NEXT,
     CONF_ENABLED,
@@ -818,6 +819,50 @@ async def test_event_trigger_launches_question_and_runs_yes_action(hass) -> None
     await hass.async_block_till_done()
 
     assert calls[-1] == {"response": "yes"}
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_event_trigger_only_launches_when_conditions_pass(hass) -> None:
+    """Skip the question when its trigger conditions are false."""
+    launches = []
+    hass.services.async_register(
+        "alexa_devices",
+        "send_text_command",
+        lambda call: launches.append(call.data),
+    )
+    hass.states.async_set("binary_sensor.door", "off")
+    entry = _conversation_entry(
+        domain=DOMAIN,
+        title="Doorbell",
+        data={
+            CONF_NAME: "Doorbell",
+            CONF_TRIGGERS: [{"platform": "event", "event_type": "doorbell"}],
+            CONF_CONDITIONS: [
+                {
+                    "condition": "state",
+                    "entity_id": "binary_sensor.door",
+                    "state": "on",
+                }
+            ],
+            CONF_QUESTION: "Should I turn on the light?",
+            CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES,
+            CONF_DEVICE_ID: "alexa-device",
+            CONF_INVOCATION_NAME: "actionable notifications",
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    hass.bus.async_fire("doorbell")
+    await hass.async_block_till_done()
+    assert launches == []
+
+    hass.states.async_set("binary_sensor.door", "on")
+    hass.bus.async_fire("doorbell")
+    await hass.async_block_till_done()
+    assert len(launches) == 1
+
     await hass.config_entries.async_unload(entry.entry_id)
 
 

@@ -75,10 +75,14 @@
         },
         "question": {
           "title": "Disparador i pregunta",
-          "description": "Tria quan s’iniciarà la conversa i què preguntarà Alexa. Deixa el disparador buit si només s’inicia des d’una altra conversa.",
+          "description": "Tria quan s’iniciarà la conversa, les condicions opcionals i què preguntarà Alexa. Deixa el disparador buit si només s’inicia des d’una altra conversa.",
           "data": {
             "triggers": "Disparador (opcional per a converses enllaçades)",
+            "conditions": "Condicions (opcional)",
             "question": "Pregunta"
+          },
+          "data_description": {
+            "conditions": "La conversa només s’inicia si es compleixen totes les condicions."
           }
         },
         "actions": {
@@ -116,6 +120,7 @@
         "invalid_alexa_entity": "Tria un Alexa Media Player individual, no un grup d’altaveus.",
         "invalid_transport": "Tria una integració compatible per iniciar Alexa.",
         "invalid_triggers": "Un o més disparadors no són vàlids.",
+        "invalid_conditions": "Una o més condicions no són vàlides.",
         "invalid_actions": "Una o més accions no són vàlides."
       },
       "abort": {

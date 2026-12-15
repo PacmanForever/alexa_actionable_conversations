@@ -9,6 +9,7 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
+    condition,
     device_registry,
     entity_registry,
     script,
@@ -19,6 +20,7 @@ from homeassistant.helpers import (
 from .const import (
     CONF_ALEXA_ENTITY_ID,
     CONF_CHAIN_LIMIT,
+    CONF_CONDITIONS,
     CONF_DEVICE_ID,
     CONF_DATE_TIME_NEXT,
     CONF_DURATION_NEXT,
@@ -154,12 +156,15 @@ def _transport_schema(
 
 
 def _question_schema(defaults: dict[str, Any]) -> vol.Schema:
-    """Create the trigger and question schema."""
+    """Create the trigger, condition, and question schema."""
     return vol.Schema(
         {
             vol.Optional(
                 CONF_TRIGGERS, default=defaults.get(CONF_TRIGGERS, [])
             ): selector.TriggerSelector(),
+            vol.Optional(
+                CONF_CONDITIONS, default=defaults.get(CONF_CONDITIONS, [])
+            ): selector.ConditionSelector(),
             vol.Required(
                 CONF_QUESTION, default=defaults.get(CONF_QUESTION, "")
             ): selector.TextSelector(
@@ -284,7 +289,7 @@ def _validate_transport(
 async def _validate_question(
     hass, user_input: dict[str, Any]
 ) -> dict[str, str]:
-    """Validate the question and its Home Assistant triggers."""
+    """Validate the question, its Home Assistant triggers, and conditions."""
     errors: dict[str, str] = {}
     if not (user_input.get(CONF_QUESTION) or "").strip():
         errors[CONF_QUESTION] = "required"
@@ -295,6 +300,13 @@ async def _validate_question(
             )
         except (HomeAssistantError, vol.Invalid):
             errors[CONF_TRIGGERS] = "invalid_triggers"
+    if user_input.get(CONF_CONDITIONS):
+        try:
+            await condition.async_validate_conditions_config(
+                hass, user_input[CONF_CONDITIONS]
+            )
+        except (HomeAssistantError, vol.Invalid):
+            errors[CONF_CONDITIONS] = "invalid_conditions"
     return errors
 
 

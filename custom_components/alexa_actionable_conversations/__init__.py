@@ -6,7 +6,7 @@ import asyncio
 from collections import deque
 from dataclasses import dataclass
 import logging
-from typing import Any
+from typing import Any, Callable
 from uuid import uuid4
 
 from homeassistant import config_entries
@@ -14,13 +14,14 @@ from homeassistant.components import media_player, persistent_notification
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import Context, Event, HomeAssistant
 from homeassistant.exceptions import ConfigEntryError, HomeAssistantError, TemplateError
-from homeassistant.helpers import script, trigger
+from homeassistant.helpers import condition, script, trigger
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.template import Template
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
     CONF_CHAIN_LIMIT,
+    CONF_CONDITIONS,
     CONF_DATE_TIME_NEXT,
     CONF_DEVICE_ID,
     CONF_DURATION_NEXT,
@@ -126,6 +127,7 @@ class _Conversation:
         self.enabled = True
         self.coordinator = coordinator
         self.remove_triggers = None
+        self.condition_check: Callable[..., bool] | None = None
         self.key = (
             conversation_ref(entry.entry_id, subentry_id)
             if subentry_id is not None
@@ -150,8 +152,10 @@ class _Conversation:
     async def async_triggered(
         self, variables: dict[str, Any], context: Context | None = None
     ) -> None:
-        """Queue this conversation's question."""
+        """Queue this conversation's question when its conditions pass."""
         assert self.coordinator is not None
+        if self.condition_check is not None and not self.condition_check(variables):
+            return
         await self.coordinator.async_enqueue(_Question(self, variables, context))
 
     async def async_launch(self, context: Context | None) -> None:
@@ -307,6 +311,14 @@ class _Coordinator:
                     )
                 else:
                     config[CONF_TRIGGERS] = []
+                if config.get(CONF_CONDITIONS):
+                    config[CONF_CONDITIONS] = (
+                        await condition.async_validate_conditions_config(
+                            self.hass, config[CONF_CONDITIONS]
+                        )
+                    )
+                else:
+                    config[CONF_CONDITIONS] = []
                 for action_key in (
                     CONF_YES_ACTIONS,
                     CONF_NO_ACTIONS,
@@ -325,6 +337,11 @@ class _Coordinator:
                     coordinator=self,
                 )
                 conversation.source_config = source_config
+                conversation.condition_check = (
+                    await condition.async_conditions_from_config(
+                        self.hass, config[CONF_CONDITIONS], _LOGGER, title
+                    )
+                )
 
                 def log_callback(
                     level: int, message: str, *, _title: str = title, **kwargs: Any

@@ -75,10 +75,14 @@
         },
         "question": {
           "title": "Trigger and question",
-          "description": "Choose when the conversation should start and what Alexa should ask. Leave the trigger empty for a conversation started only by another conversation.",
+          "description": "Choose when the conversation should start, optional conditions, and what Alexa should ask. Leave the trigger empty for a conversation started only by another conversation.",
           "data": {
             "triggers": "Trigger (optional for linked conversations)",
+            "conditions": "Conditions (optional)",
             "question": "Question"
+          },
+          "data_description": {
+            "conditions": "The conversation starts only when all conditions are true."
           }
         },
         "actions": {
@@ -116,6 +120,7 @@
         "invalid_alexa_entity": "Select an individual Alexa Media Player, not a speaker group.",
         "invalid_transport": "Select a supported Alexa launch integration.",
         "invalid_triggers": "One or more triggers are invalid.",
+        "invalid_conditions": "One or more conditions are invalid.",
         "invalid_actions": "One or more actions are invalid."
       },
       "abort": {

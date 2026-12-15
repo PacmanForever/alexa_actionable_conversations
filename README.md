@@ -64,7 +64,7 @@ Copy `custom_components/alexa_actionable_conversations` into the `custom_compone
 2. To add the other group, go to **Settings > Devices & services > Add integration** again, select **Alexa Actionable Conversations**, then choose the other Alexa method.
 3. On the group page, choose **New conversation**. Name it and choose whether it is enabled.
 4. Select an individual [Alexa Media Player](https://github.com/alandtse/alexa_media_player) Echo entity or an [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/) device for this conversation. Alexa speaker groups are excluded because they may not launch the question correctly.
-5. Choose one or more Home Assistant triggers using the visual trigger editor and write the question. Leave the trigger empty for a conversation that is started only by another conversation.
+5. Choose one or more Home Assistant triggers using the visual trigger editor, optionally add conditions, and write the question. The conversation starts only when all conditions are true. Leave the trigger empty for a conversation that is started only by another conversation.
 6. Configure actions for yes, no, other response types, or no response, then optionally select a next conversation for each result.
 
 Add more conversations from the integration page. Each can be edited, disabled, or deleted independently. Use each group's **Configure** button to change its shared skill ID or invocation name. A group can be deleted in Home Assistant, which also deletes its conversations. Add the integration again and select the missing method to recreate a deleted group.
@@ -77,7 +77,7 @@ Questions are limited by the 255-character state expected by Alexa Actionable No
 
 ### Link conversations
 
-Each response can run its configured Home Assistant actions and then continue to another conversation. The next-conversation selectors are separate from the action editors, so links do not require automations or scripts. A linked conversation does not need its own trigger; a trigger starts a new chain, while links preserve the current chain and its response variables.
+Each response can run its configured Home Assistant actions and then continue to another conversation. The next-conversation selectors are separate from the action editors, so links do not require automations or scripts. A linked conversation does not need its own trigger; a trigger starts a new chain, while links preserve the current chain and its response variables. Conditions are evaluated when a Home Assistant trigger starts a conversation. A linked continuation does not re-run the target conversation's trigger or conditions.
 
 The maximum number of questions in a linked chain is configurable in the group's shared Alexa settings. It defaults to 10 and is hard-capped at 20, including when a value is changed outside the UI. Reaching the limit stops that chain, sends a Home Assistant notification, and allows other queued questions to proceed. This guard covers links managed by this integration, not cycles created by external automations.
 

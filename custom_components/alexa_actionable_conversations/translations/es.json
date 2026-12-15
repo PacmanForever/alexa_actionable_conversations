@@ -75,10 +75,14 @@
         },
         "question": {
           "title": "Disparador y pregunta",
-          "description": "Elige cuándo se iniciará la conversación y qué preguntará Alexa. Deja el disparador vacío si solo se inicia desde otra conversación.",
+          "description": "Elige cuándo se iniciará la conversación, las condiciones opcionales y qué preguntará Alexa. Deja el disparador vacío si solo se inicia desde otra conversación.",
           "data": {
             "triggers": "Disparador (opcional para conversaciones enlazadas)",
+            "conditions": "Condiciones (opcional)",
             "question": "Pregunta"
+          },
+          "data_description": {
+            "conditions": "La conversación solo se inicia si se cumplen todas las condiciones."
           }
         },
         "actions": {
@@ -116,6 +120,7 @@
         "invalid_alexa_entity": "Selecciona un Alexa Media Player individual, no un grupo de altavoces.",
         "invalid_transport": "Selecciona una integración de Alexa compatible.",
         "invalid_triggers": "Uno o más disparadores no son válidos.",
+        "invalid_conditions": "Una o más condiciones no son válidas.",
         "invalid_actions": "Una o más acciones no son válidas."
       },
       "abort": {

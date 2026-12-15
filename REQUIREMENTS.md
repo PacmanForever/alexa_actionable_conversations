@@ -11,11 +11,12 @@
 ## MVP behavior
 
 - The MVP allows one configured conversation because Alexa Actionable Notifications uses one shared question state.
-- Use Home Assistant's trigger selector and action selector in the setup and options flows.
+- Use Home Assistant's trigger, condition, and action selectors in the setup and options flows.
 - Start the existing Alexa Actionable Notifications skill through Alexa Media Player or Alexa Devices.
 - Pass the question, conversation event ID, and unique request ID through the state expected by the skill.
 - Run the configured yes/no actions when the matching `alexa_actionable_notification` event arrives.
 - Keep only one request active per conversation and queue subsequent triggers until the response or timeout.
+- Evaluate optional trigger conditions before queueing a conversation. Do not start it unless all configured conditions pass.
 - If no response arrives within three minutes, notify the user and continue the queue.
 - Do not require the user to create YAML, helpers, scripts, blueprints, or automations.
 
@@ -23,7 +24,7 @@
 
 - Replacing or hosting the Alexa skill or its backend.
 - Managing arbitrary multi-turn dialogues or free-form answers.
-- Defining conditions, variables, or branching beyond yes/no response actions.
+- Defining variables or branching beyond yes/no response actions.
 - Guaranteeing queue persistence across Home Assistant restarts.
 
 ## Quality and compatibility

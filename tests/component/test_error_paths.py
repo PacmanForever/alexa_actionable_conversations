@@ -17,6 +17,7 @@ from custom_components.alexa_actionable_conversations.config_flow import (
 )
 from custom_components.alexa_actionable_conversations.const import (
     CONF_ALEXA_ENTITY_ID,
+    CONF_CONDITIONS,
     CONF_DEVICE_ID,
     CONF_INVOCATION_NAME,
     CONF_NAME,
@@ -131,14 +132,21 @@ async def test_validation_reports_invalid_triggers_and_actions(hass) -> None:
             side_effect=vol.Invalid("invalid trigger"),
         ),
         patch(
+            "custom_components.alexa_actionable_conversations.config_flow.condition.async_validate_conditions_config",
+            side_effect=vol.Invalid("invalid condition"),
+        ),
+        patch(
             "custom_components.alexa_actionable_conversations.config_flow.script.async_validate_actions_config",
             side_effect=vol.Invalid("invalid action"),
         ),
     ):
-        errors = await _validate_conversation(hass, _config())
+        errors = await _validate_conversation(
+            hass, _config(**{CONF_CONDITIONS: [{"condition": "state"}]})
+        )
 
     assert errors == {
         CONF_TRIGGERS: "invalid_triggers",
+        CONF_CONDITIONS: "invalid_conditions",
         CONF_YES_ACTIONS: "invalid_actions",
         CONF_NO_ACTIONS: "invalid_actions",
         CONF_RESPONSE_ACTIONS: "invalid_actions",
