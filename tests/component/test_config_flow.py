@@ -150,7 +150,7 @@ def test_continuations_schema_contains_only_conversation_links(hass) -> None:
         (
             "ca",
             {CONF_TRIGGERS: [{"platform": "event"}], CONF_YES_NEXT: "entry/next"},
-            "Entrada · Desencadenant · Té continuacions",
+            "Entrada · Amb desencadenant · Té continuacions",
         ),
         (
             "es",
@@ -160,7 +160,7 @@ def test_continuations_schema_contains_only_conversation_links(hass) -> None:
         (
             "en",
             {CONF_TRIGGERS: [{"platform": "event"}]},
-            "Entry · Trigger · No continuations",
+            "Entry · With trigger · No continuations",
         ),
     ],
 )

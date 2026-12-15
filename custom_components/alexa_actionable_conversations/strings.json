@@ -53,7 +53,7 @@
     "conversation": {
       "entry_type": "Conversation",
       "status": {
-        "has_trigger": "Trigger",
+        "has_trigger": "With trigger",
         "no_trigger": "No trigger",
         "has_continuation": "Has continuations",
         "no_continuation": "No continuations"

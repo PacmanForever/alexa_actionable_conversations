@@ -53,7 +53,7 @@
     "conversation": {
       "entry_type": "Conversa",
       "status": {
-        "has_trigger": "Desencadenant",
+        "has_trigger": "Amb desencadenant",
         "no_trigger": "Sense desencadenant",
         "has_continuation": "Té continuacions",
         "no_continuation": "Sense continuacions"
