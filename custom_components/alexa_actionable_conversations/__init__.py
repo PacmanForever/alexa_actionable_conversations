@@ -36,6 +36,7 @@ from .const import (
     CONF_NUMERIC_NEXT,
     CONF_QUESTION,
     CONF_RESPONSE_ACTIONS,
+    CONF_RESPONSE_NEXT,
     CONF_SELECT_NEXT,
     CONF_SKILL_ID,
     CONF_STRING_NEXT,
@@ -554,6 +555,10 @@ class _Coordinator:
         else:
             return
 
+        next_ref = question.conversation.config.get(next_key, "")
+        if response_type != RESPONSE_NONE and not next_ref:
+            next_ref = question.conversation.config.get(CONF_RESPONSE_NEXT, "")
+
         self.finish_active()
         if not question.conversation.enabled:
             await self.async_start_next()
@@ -563,7 +568,7 @@ class _Coordinator:
             response_script,
             response_type,
             event.data.get("event_response"),
-            question.conversation.config.get(next_key, ""),
+            next_ref,
             event.context or question.context,
         )
 

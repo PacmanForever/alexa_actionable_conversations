@@ -33,6 +33,7 @@ from custom_components.alexa_actionable_conversations.const import (
     CONF_NONE_ACTIONS,
     CONF_NONE_NEXT,
     CONF_QUESTION,
+    CONF_RESPONSE_NEXT,
     CONF_SKILL_ID,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
@@ -140,6 +141,7 @@ def test_continuations_schema_contains_only_conversation_links(hass) -> None:
     assert {
         CONF_NO_NEXT,
         CONF_NONE_NEXT,
+        CONF_RESPONSE_NEXT,
         CONF_YES_NEXT,
     } == set(defaults)
 
@@ -149,7 +151,10 @@ def test_continuations_schema_contains_only_conversation_links(hass) -> None:
     [
         (
             "ca",
-            {CONF_TRIGGERS: [{"platform": "event"}], CONF_YES_NEXT: "entry/next"},
+            {
+                CONF_TRIGGERS: [{"platform": "event"}],
+                CONF_RESPONSE_NEXT: "entry/next",
+            },
             "Entrada · Amb desencadenant · Té continuacions",
         ),
         (

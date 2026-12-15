@@ -102,11 +102,12 @@
         },
         "continuations": {
           "title": "Conversation links",
-          "description": "Choose the next conversation for each response. Leave a field empty to end the chain.",
+          "description": "Choose a shared next conversation for yes/no answers, then override it for yes or no if needed. No response, cancellation, and timeout use the separate no-response continuation.",
           "data": {
-            "yes_next": "Continue with conversation after yes",
-            "no_next": "Continue with conversation after no",
-            "none_next": "Continue with conversation after no response or cancellation"
+            "response_next": "Continue regardless of the answer",
+            "yes_next": "Continue with conversation after yes (override)",
+            "no_next": "Continue with conversation after no (override)",
+            "none_next": "Continue with conversation after no response, cancellation, or timeout"
           }
         },
         "reconfigure": {

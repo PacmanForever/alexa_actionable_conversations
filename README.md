@@ -77,7 +77,9 @@ Questions are limited by the 255-character state expected by Alexa Actionable No
 
 ### Link conversations
 
-Yes, no, and no-response results can run their configured Home Assistant actions and then continue to another conversation. The next-conversation selectors are separate from the action editors, so links do not require automations or scripts. A linked conversation does not need its own trigger; a trigger starts a new chain, while links preserve the current chain and its response variables. Conditions are evaluated when a Home Assistant trigger starts a conversation. A linked continuation does not re-run the target conversation's trigger or conditions.
+Yes and no answers can use a shared next conversation, regardless of which answer Alexa returns. A yes- or no-specific destination overrides the shared destination for that answer. No response, Alexa cancellation, and timeout do not use the shared destination; they use the separate no-response continuation. The response actions finish before the selected continuation starts. If action execution raises a Home Assistant error, it is logged and reported, but the configured continuation still runs.
+
+The next-conversation selectors are separate from the action editors, so links do not require automations or scripts. A linked conversation does not need its own trigger; a trigger starts a new chain, while links preserve the current chain and its response variables. Conditions are evaluated when a Home Assistant trigger starts a conversation. A linked continuation does not re-run the target conversation's trigger or conditions.
 
 The maximum number of questions in a linked chain is configurable in the group's shared Alexa settings. It defaults to 10 and is hard-capped at 20, including when a value is changed outside the UI. Reaching the limit stops that chain, sends a Home Assistant notification, and allows other queued questions to proceed. This guard covers links managed by this integration, not cycles created by external automations.
 

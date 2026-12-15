@@ -102,11 +102,12 @@
         },
         "continuations": {
           "title": "Vinculación de conversaciones",
-          "description": "Elige la conversación siguiente para cada respuesta. Deja el campo vacío para terminar la cadena.",
+          "description": "Elige una conversación siguiente común para las respuestas sí/no y, si hace falta, otra para sí o no. La falta de respuesta, la cancelación y el tiempo agotado usan la continuación de falta de respuesta.",
           "data": {
-            "yes_next": "Continuar con una conversación después del sí",
-            "no_next": "Continuar con una conversación después del no",
-            "none_next": "Continuar con una conversación si no hay respuesta o se cancela"
+            "response_next": "Continuar independientemente de la respuesta",
+            "yes_next": "Continuar con una conversación después del sí (sobrescribe la común)",
+            "no_next": "Continuar con una conversación después del no (sobrescribe la común)",
+            "none_next": "Continuar con una conversación si no hay respuesta, se cancela o se agota el tiempo"
           }
         },
         "reconfigure": {

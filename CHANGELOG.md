@@ -1,5 +1,11 @@
 # Alexa Actionable Conversations changelog
 
+## 0.8.0
+
+- Add a shared continuation for yes/no answers, with answer-specific destinations taking precedence.
+- Keep no-response, cancellation, and timeout on the separate no-response continuation.
+- Show trigger and continuation status in conversation titles.
+
 ## 0.7.0
 
 - Add optional conditions to conversation triggers.

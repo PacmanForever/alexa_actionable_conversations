@@ -19,11 +19,13 @@ from custom_components.alexa_actionable_conversations.const import (
     CONF_INVOCATION_PREFIX,
     CONF_NAME,
     CONF_NO_ACTIONS,
+    CONF_NO_NEXT,
     CONF_NONE_ACTIONS,
     CONF_NONE_NEXT,
     CONF_NUMERIC_NEXT,
     CONF_QUESTION,
     CONF_RESPONSE_ACTIONS,
+    CONF_RESPONSE_NEXT,
     CONF_SELECT_NEXT,
     CONF_SKILL_ID,
     CONF_STRING_NEXT,
@@ -256,6 +258,74 @@ async def test_linked_conversation_can_start_without_a_trigger(hass) -> None:
     assert hass.data[DOMAIN]["coordinator"].active.question.conversation.title == (
         "Follow-up"
     )
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_shared_continuation_fallback_and_no_response_are_separate(hass) -> None:
+    """Use shared links for answers, with specific and no-response routes separate."""
+    launches = []
+    hass.services.async_register(
+        "alexa_devices", "send_text_command", lambda call: launches.append(call.data)
+    )
+    hass.services.async_register("test_conversation", "record", lambda call: None)
+    entry = _multiple_conversation_entry()
+    entry.add_to_hass(hass)
+    door = entry.subentries["door"]
+    hass.config_entries.async_update_subentry(
+        entry,
+        door,
+        data={
+            **door.data,
+            CONF_RESPONSE_NEXT: f"{entry.entry_id}/window",
+            CONF_NO_NEXT: f"{entry.entry_id}/door",
+        },
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+
+    hass.bus.async_fire("door")
+    await hass.async_block_till_done()
+    state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+    hass.bus.async_fire(
+        EVENT_RESPONSE,
+        {"event_id": state["event"], "event_response_type": RESPONSE_YES},
+    )
+    await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN]["coordinator"]
+    assert coordinator.active.question.conversation.title == "window"
+
+    state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+    hass.bus.async_fire(
+        EVENT_RESPONSE,
+        {"event_id": state["event"], "event_response_type": RESPONSE_NO},
+    )
+    await hass.async_block_till_done()
+
+    hass.bus.async_fire("door")
+    await hass.async_block_till_done()
+    state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+    hass.bus.async_fire(
+        EVENT_RESPONSE,
+        {"event_id": state["event"], "event_response_type": RESPONSE_NO},
+    )
+    await hass.async_block_till_done()
+    assert coordinator.active.question.conversation.title == "door"
+
+    launches_before_no_response = len(launches)
+    state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+    hass.bus.async_fire(
+        EVENT_RESPONSE,
+        {"event_id": state["event"], "event_response_type": RESPONSE_NONE},
+    )
+    await hass.async_block_till_done()
+    assert coordinator.active is None
+    assert len(launches) == launches_before_no_response
+
+    hass.bus.async_fire("door")
+    await hass.async_block_till_done()
+    await coordinator.async_handle_timeout(coordinator.active.event_id)
+    await hass.async_block_till_done()
+    assert coordinator.active is None
+    assert len(launches) == launches_before_no_response + 1
     await hass.config_entries.async_unload(entry.entry_id)
 
 

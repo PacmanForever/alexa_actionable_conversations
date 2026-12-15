@@ -32,6 +32,7 @@ from .const import (
     CONF_NONE_ACTIONS,
     CONF_NONE_NEXT,
     CONF_QUESTION,
+    CONF_RESPONSE_NEXT,
     CONF_SKILL_ID,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
@@ -190,6 +191,7 @@ def _conversation_options(hass: HomeAssistant, defaults: dict[str, Any]) -> list
 
     known_values = {option["value"] for option in options}
     for key in (
+        CONF_RESPONSE_NEXT,
         CONF_YES_NEXT,
         CONF_NO_NEXT,
         CONF_NONE_NEXT,
@@ -216,7 +218,15 @@ async def _conversation_display_title(
     trigger_status = "has_trigger" if data.get(CONF_TRIGGERS) else "no_trigger"
     continuation_status = (
         "has_continuation"
-        if any(data.get(key) for key in (CONF_YES_NEXT, CONF_NO_NEXT, CONF_NONE_NEXT))
+        if any(
+            data.get(key)
+            for key in (
+                CONF_RESPONSE_NEXT,
+                CONF_YES_NEXT,
+                CONF_NO_NEXT,
+                CONF_NONE_NEXT,
+            )
+        )
         else "no_continuation"
     )
     return (
@@ -249,6 +259,7 @@ def _continuations_schema(
     fields = {}
     options = _conversation_options(hass, defaults)
     for key in (
+        CONF_RESPONSE_NEXT,
         CONF_YES_NEXT,
         CONF_NO_NEXT,
         CONF_NONE_NEXT,

@@ -102,11 +102,12 @@
         },
         "continuations": {
           "title": "Vinculació de converses",
-          "description": "Tria la conversa següent per a cada resposta. Deixa el camp buit per acabar la cadena.",
+          "description": "Tria una conversa següent comuna per a les respostes sí/no i, si cal, una de diferent per al sí o el no. La no-resposta, la cancel·lació i el temps esgotat comparteixen la continuació de no-resposta.",
           "data": {
-            "yes_next": "Continua amb una conversa després del sí",
-            "no_next": "Continua amb una conversa després del no",
-            "none_next": "Continua amb una conversa si no hi ha resposta o es cancel·la"
+            "response_next": "Continua independentment de la resposta",
+            "yes_next": "Continua amb una conversa després del sí (sobreescriu la comuna)",
+            "no_next": "Continua amb una conversa després del no (sobreescriu la comuna)",
+            "none_next": "Continua amb una conversa si no hi ha resposta, es cancel·la o s’esgota el temps"
           }
         },
         "reconfigure": {
