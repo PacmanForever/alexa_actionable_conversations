@@ -188,10 +188,8 @@ async def test_groups_share_one_queue_and_survive_group_removal(hass) -> None:
     )
     devices.add_to_hass(hass)
     media.add_to_hass(hass)
-    await asyncio.gather(
-        hass.config_entries.async_setup(devices.entry_id),
-        hass.config_entries.async_setup(media.entry_id),
-    )
+    await hass.config_entries.async_setup(devices.entry_id)
+    await hass.async_block_till_done()
     hass.bus.async_fire("door")
     hass.bus.async_fire("media")
     await hass.async_block_till_done()
