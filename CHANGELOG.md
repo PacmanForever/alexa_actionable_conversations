@@ -1,6 +1,6 @@
 # Alexa Actionable Conversations changelog
 
-## Unreleased
+## 0.5.1
 
 - Explain that the Alexa Devices launch word follows the device language and is separate from the invocation name and conversation question.
 
