@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
@@ -1046,19 +1047,20 @@ async def test_event_trigger_only_launches_when_conditions_pass(hass) -> None:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
+    async_mock = SimpleNamespace(sleep=AsyncMock())
     with patch(
-        "custom_components.alexa_actionable_conversations.asyncio.sleep",
-        new_callable=AsyncMock,
-    ) as delay:
+        "custom_components.alexa_actionable_conversations.asyncio",
+        new=async_mock,
+    ):
         hass.bus.async_fire("doorbell")
         await hass.async_block_till_done()
         assert launches == []
-        delay.assert_not_awaited()
+        async_mock.sleep.assert_not_awaited()
 
         hass.states.async_set("binary_sensor.door", "on")
         hass.bus.async_fire("doorbell")
         await hass.async_block_till_done()
-        delay.assert_awaited_once_with(5)
+        async_mock.sleep.assert_awaited_once_with(5)
     assert len(launches) == 1
 
     await hass.config_entries.async_unload(entry.entry_id)
