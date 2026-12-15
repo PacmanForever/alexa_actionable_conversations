@@ -109,11 +109,7 @@
           "description": "Tria el nom i si la conversa està activada.",
           "data": {
             "name": "Nom de la conversa",
-            "enabled": "Activa la conversa",
-            "has_trigger": "Amb desencadenant",
-            "no_trigger": "Sense desencadenant",
-            "has_continuation": "Té continuacions",
-            "no_continuation": "Sense continuacions"
+            "enabled": "Activa la conversa"
           }
         }
       },

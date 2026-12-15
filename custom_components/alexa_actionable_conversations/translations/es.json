@@ -109,11 +109,7 @@
           "description": "Elige el nombre y si la conversación está activada.",
           "data": {
             "name": "Nombre de la conversación",
-            "enabled": "Activar conversación",
-            "has_trigger": "Con desencadenante",
-            "no_trigger": "Sin desencadenante",
-            "has_continuation": "Tiene continuaciones",
-            "no_continuation": "Sin continuaciones"
+            "enabled": "Activar conversación"
           }
         }
       },

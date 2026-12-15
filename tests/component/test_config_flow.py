@@ -46,10 +46,8 @@ from custom_components.alexa_actionable_conversations.const import (
     TRANSPORT_ALEXA_MEDIA,
 )
 from custom_components.alexa_actionable_conversations.helpers import (
-    async_conversation_display_title,
+    conversation_display_title,
 )
-
-
 async def test_alexa_media_selector_excludes_speaker_groups(hass) -> None:
     """Hide idle and active Alexa speaker groups while allowing individual Echos."""
     amp_entry = MockConfigEntry(domain="alexa_media")
@@ -149,36 +147,20 @@ def test_continuations_schema_contains_only_conversation_links(hass) -> None:
 
 
 @pytest.mark.parametrize(
-    ("language", "data", "expected"),
+    ("data", "expected"),
     [
+        ({}, "Entry"),
+        ({CONF_TRIGGERS: [{"platform": "event"}]}, "Entry ⚡"),
+        ({CONF_RESPONSE_NEXT: "entry/next"}, "Entry 🔗"),
         (
-            "ca",
-            {
-                CONF_TRIGGERS: [{"platform": "event"}],
-                CONF_RESPONSE_NEXT: "entry/next",
-            },
-            "Entrada · Amb desencadenant · Té continuacions",
-        ),
-        (
-            "es",
-            {CONF_TRIGGERS: [], CONF_YES_NEXT: "entry/next"},
-            "Entrada · Sin desencadenante · Tiene continuaciones",
-        ),
-        (
-            "en",
-            {CONF_TRIGGERS: [{"platform": "event"}]},
-            "Entry · With trigger · No continuations",
+            {CONF_TRIGGERS: [{"platform": "event"}], CONF_YES_NEXT: "entry/next"},
+            "Entry ⚡ 🔗",
         ),
     ],
 )
-async def test_conversation_display_title_is_translated(
-    hass, language, data, expected
-) -> None:
-    """Translate the two status labels shown with a conversation's name."""
-    hass.config.language = language
-    name = "Entry" if language == "en" else "Entrada"
-
-    assert await async_conversation_display_title(hass, name, data) == expected
+def test_conversation_display_title_uses_compact_status_icons(data, expected) -> None:
+    """Append an icon only when its matching feature is configured."""
+    assert conversation_display_title("Entry", data) == expected
 
 
 def test_chain_limit_schema_has_a_default_and_hard_maximum() -> None:
@@ -622,6 +604,8 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     window = next(
         item for item in entry.subentries.values() if item.data[CONF_NAME] == "Window"
     )
+    assert door.title == "Door ⚡"
+    assert window.title == "Window ⚡"
     result = await manager.async_init(
         (entry.entry_id, SUBENTRY_TYPE_CONVERSATION),
         context={"source": SOURCE_RECONFIGURE, "subentry_id": door.subentry_id},
@@ -633,7 +617,7 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     assert result["type"] == "abort"
     assert result["reason"] == "reconfigure_successful"
     assert door.data[CONF_NAME] == "Door edited"
-    assert door.title.startswith("Door edited · ")
+    assert door.title == "Door edited ⚡"
     assert door.data[CONF_QUESTION] == "New question?"
     assert window.data[CONF_QUESTION] == "Question Window?"
     assert entry.data[CONF_INVOCATION_NAME] == "actionable notifications"

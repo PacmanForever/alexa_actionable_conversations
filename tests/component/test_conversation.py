@@ -5,6 +5,7 @@ import json
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.alexa_actionable_conversations.const import (
@@ -782,8 +783,8 @@ async def test_editing_another_conversation_preserves_active_question(hass) -> N
     await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_subentry_titles_reconcile_on_load_and_update(hass) -> None:
-    """Update old titles at setup and refresh them after subentry changes."""
+async def test_subentry_names_reconcile_on_load_and_update(hass) -> None:
+    """Keep conversation names clean while migrating existing subentries."""
     hass.config.language = "en"
     entry = _multiple_conversation_entry()
     entry.add_to_hass(hass)
@@ -791,7 +792,7 @@ async def test_subentry_titles_reconcile_on_load_and_update(hass) -> None:
     await hass.config_entries.async_setup(entry.entry_id)
     door = entry.subentries["door"]
     assert door.data[CONF_NAME] == "door"
-    assert door.title == "door · With trigger · No continuations"
+    assert door.title == "door ⚡"
     assert hass.data[DOMAIN]["coordinator"].conversations[
         f"{entry.entry_id}/door"
     ].title == "door"
@@ -802,8 +803,35 @@ async def test_subentry_titles_reconcile_on_load_and_update(hass) -> None:
     hass.config_entries.async_update_subentry(entry, door, data=data)
     await hass.async_block_till_done()
 
-    assert door.title == "door · No trigger · Has continuations"
+    assert door.title == "door 🔗"
     assert door.data[CONF_NAME] == "door"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_subentry_list_websocket_exposes_status_icons(
+    hass, hass_ws_client
+) -> None:
+    """Return the status-marked title used by Home Assistant's subentry list."""
+    hass.config.language = "en"
+    entry = _multiple_conversation_entry()
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await async_setup_component(hass, "config", {})
+    client = await hass_ws_client()
+
+    await client.send_json(
+        {
+            "id": 1,
+            "type": "config_entries/subentries/list",
+            "entry_id": entry.entry_id,
+        }
+    )
+    response = await client.receive_json()
+
+    assert response["success"]
+    assert {
+        item["title"] for item in response["result"]
+    } == {"door ⚡", "window ⚡"}
     await hass.config_entries.async_unload(entry.entry_id)
 
 

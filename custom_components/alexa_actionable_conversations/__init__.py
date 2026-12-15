@@ -65,8 +65,8 @@ from .const import (
     TRANSPORT_ALEXA_MEDIA,
 )
 from .helpers import (
-    async_conversation_display_title,
     build_notification_state,
+    conversation_display_title,
     conversation_ref,
 )
 
@@ -259,9 +259,7 @@ class _Coordinator:
                         continue
                     data = dict(subentry.data)
                     name = data.setdefault(CONF_NAME, subentry.title)
-                    title = await async_conversation_display_title(
-                        self.hass, name, data
-                    )
+                    title = conversation_display_title(name, data)
                     if title != subentry.title or data != subentry.data:
                         self.hass.config_entries.async_update_subentry(
                             entry, subentry, title=title, data=data

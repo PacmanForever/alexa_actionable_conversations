@@ -109,11 +109,7 @@
           "description": "Choose a name and whether the conversation is enabled.",
           "data": {
             "name": "Conversation name",
-            "enabled": "Enable conversation",
-            "has_trigger": "With trigger",
-            "no_trigger": "No trigger",
-            "has_continuation": "Has continuations",
-            "no_continuation": "No continuations"
+            "enabled": "Enable conversation"
           }
         }
       },
