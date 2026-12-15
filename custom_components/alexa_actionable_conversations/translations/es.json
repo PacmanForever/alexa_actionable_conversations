@@ -13,12 +13,16 @@
         "description": "Introduce la configuración compartida para este método de Alexa.",
         "data": {
           "skill_id": "ID de la skill Alexa Actionable Notifications",
-          "invocation_name": "Nombre de invocación de la skill"
+          "invocation_name": "Nombre de invocación de la skill",
+          "invocation_prefix": "Prefijo de la orden para iniciar la skill"
         }
       }
     },
     "abort": {
-      "already_configured": "Esta integración ya está configurada.",
+      "already_configured": "Todos los servicios posibles ya están configurados.",
+      "alexa_media_unavailable": "No hay ningún Echo de Alexa Media Player disponible. Configura Alexa Media Player y comprueba que haya un Echo individual antes de añadir este servicio.",
+      "alexa_devices_unavailable": "No hay ningún dispositivo de Alexa Devices disponible. Configura Alexa Devices y comprueba que haya al menos un dispositivo antes de añadir este servicio.",
+      "reconfigure_successful": "Conversación actualizada.",
       "single_instance_allowed": "Esta integración ya está configurada."
     }
   },
@@ -29,7 +33,8 @@
         "description": "Define el ID o el nombre de invocación de la skill para este método de Alexa.",
         "data": {
           "skill_id": "ID de la skill Alexa Actionable Notifications",
-          "invocation_name": "Nombre de invocación de la skill"
+          "invocation_name": "Nombre de invocación de la skill",
+          "invocation_prefix": "Prefijo de la orden para iniciar la skill"
         }
       }
     }
@@ -85,6 +90,7 @@
       },
       "error": {
         "required": "Este campo es obligatorio.",
+        "invalid_alexa_entity": "Selecciona un Alexa Media Player individual, no un grupo de altavoces.",
         "invalid_transport": "Selecciona una integración de Alexa compatible.",
         "invalid_triggers": "Uno o más disparadores no son válidos.",
         "invalid_actions": "Una o más acciones no son válidas."

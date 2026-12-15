@@ -5,20 +5,25 @@ from pathlib import Path
 
 import pytest
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
+from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.alexa_actionable_conversations.config_flow import (
+    _alexa_media_entity_ids,
     _actions_schema,
     _basic_schema,
     _global_schema,
     _question_schema,
     _transport_schema,
+    _validate_transport,
 )
 from custom_components.alexa_actionable_conversations.const import (
+    CONF_ALEXA_ENTITY_ID,
     CONF_DEVICE_ID,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
+    CONF_INVOCATION_PREFIX,
     CONF_NAME,
     CONF_NO_ACTIONS,
     CONF_QUESTION,
@@ -33,11 +38,126 @@ from custom_components.alexa_actionable_conversations.const import (
 )
 
 
+async def test_alexa_media_selector_excludes_speaker_groups(hass) -> None:
+    """Hide idle and active Alexa speaker groups while allowing individual Echos."""
+    amp_entry = MockConfigEntry(domain="alexa_media")
+    amp_entry.add_to_hass(hass)
+    devices = device_registry.async_get(hass)
+    entities = entity_registry.async_get(hass)
+
+    def add_player(unique_id, *, model_id=None, group_members=None):
+        device = devices.async_get_or_create(
+            config_entry_id=amp_entry.entry_id,
+            identifiers={("alexa_media", unique_id)},
+            manufacturer="Amazon",
+            model_id=model_id,
+        )
+        entity = entities.async_get_or_create(
+            "media_player",
+            "alexa_media",
+            unique_id,
+            device_id=device.id,
+            suggested_object_id=unique_id,
+        )
+        hass.states.async_set(
+            entity.entity_id,
+            "idle",
+            {} if group_members is None else {"group_members": group_members},
+        )
+        return entity.entity_id
+
+    echo_id = add_player("echo")
+    idle_group_id = add_player("idle_group", model_id="A3C9PE6TNYLTCH")
+    active_group_id = add_player(
+        "active_group", group_members=["media_player.active_group"]
+    )
+    active_member_id = add_player(
+        "active_member",
+        group_members=[active_group_id, "media_player.active_member"],
+    )
+
+    assert set(_alexa_media_entity_ids(hass)) == {echo_id, active_member_id}
+    schema = _transport_schema({CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}, hass)
+    marker = next(
+        key for key in schema.schema if key.schema == CONF_ALEXA_ENTITY_ID
+    )
+    assert set(schema.schema[marker].config["include_entities"]) == {
+        echo_id,
+        active_member_id,
+    }
+    assert _validate_transport(
+        hass,
+        {
+            CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA,
+            CONF_ALEXA_ENTITY_ID: idle_group_id,
+        },
+    ) == {CONF_ALEXA_ENTITY_ID: "invalid_alexa_entity"}
+    assert _validate_transport(
+        hass,
+        {
+            CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA,
+            CONF_ALEXA_ENTITY_ID: active_group_id,
+        },
+    ) == {CONF_ALEXA_ENTITY_ID: "invalid_alexa_entity"}
+    assert not _validate_transport(
+        hass,
+        {
+            CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA,
+            CONF_ALEXA_ENTITY_ID: echo_id,
+        },
+    )
+
+
 def _defaults(schema) -> dict:
     return {
         key.schema: key.default() if callable(key.default) else key.default
         for key in schema.schema
     }
+
+
+def _add_available_alexa_services(hass, monkeypatch) -> None:
+    """Provide one loaded player and one loaded Alexa Devices target."""
+    entries = [
+        MockConfigEntry(domain=TRANSPORT_ALEXA_MEDIA),
+        MockConfigEntry(domain=TRANSPORT_ALEXA_DEVICES),
+    ]
+    for entry in entries:
+        entry.add_to_hass(hass)
+
+    original_loaded_entries = hass.config_entries.async_loaded_entries
+    monkeypatch.setattr(
+        hass.config_entries,
+        "async_loaded_entries",
+        lambda domain: [
+            *[entry for entry in entries if entry.domain == domain],
+            *original_loaded_entries(domain),
+        ],
+    )
+
+    devices = device_registry.async_get(hass)
+    media_device = devices.async_get_or_create(
+        config_entry_id=entries[0].entry_id,
+        identifiers={(TRANSPORT_ALEXA_MEDIA, "test-echo")},
+        manufacturer="Amazon",
+        model="Echo",
+        model_id="test-echo",
+    )
+    entity = entity_registry.async_get(hass).async_get_or_create(
+        "media_player",
+        TRANSPORT_ALEXA_MEDIA,
+        "test-echo",
+        config_entry=entries[0],
+        device_id=media_device.id,
+        suggested_object_id="test_echo",
+    )
+    hass.states.async_set(entity.entity_id, "idle")
+    devices.async_get_or_create(
+        config_entry_id=entries[1].entry_id,
+        identifiers={(TRANSPORT_ALEXA_DEVICES, "test-echo")},
+        manufacturer="Amazon",
+        model="Echo",
+        name="Alexa Echo",
+    )
 
 
 async def _finish_conversation(hass, result, name, question, previous_question=None):
@@ -73,10 +193,24 @@ async def _finish_conversation(hass, result, name, question, previous_question=N
     )
 
 
-async def test_global_setup_and_optional_skill_id(hass) -> None:
+async def test_global_setup_and_optional_skill_id(hass, monkeypatch) -> None:
     """Set up the integration without a skill ID and edit or clear it later."""
+    _add_available_alexa_services(hass, monkeypatch)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert set(_defaults(result["data_schema"])) == {CONF_TRANSPORT}
+    transport_marker = next(
+        key for key in result["data_schema"].schema if key.schema == CONF_TRANSPORT
+    )
+    assert result["data_schema"].schema[transport_marker].config["options"] == [
+        {
+            "value": TRANSPORT_ALEXA_MEDIA,
+            "label": "Alexa Media Player (Custom Integration)",
+        },
+        {
+            "value": TRANSPORT_ALEXA_DEVICES,
+            "label": "Alexa Devices (Native Integration)",
+        },
+    ]
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}
     )
@@ -84,11 +218,11 @@ async def test_global_setup_and_optional_skill_id(hass) -> None:
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] == "create_entry"
     entry = result["result"]
+    assert entry.title == "Alexa Media Player (Custom Integration)"
     await hass.async_block_till_done()
     entries = hass.config_entries.async_entries(DOMAIN)
-    assert {item.data[CONF_TRANSPORT] for item in entries} == {
-        TRANSPORT_ALEXA_MEDIA, TRANSPORT_ALEXA_DEVICES
-    }
+    assert len(entries) == 1
+    assert entries[0].data[CONF_TRANSPORT] == TRANSPORT_ALEXA_MEDIA
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
@@ -101,6 +235,37 @@ async def test_global_setup_and_optional_skill_id(hass) -> None:
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert result["data"][CONF_SKILL_ID] == ""
 
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES}
+    )
+    assert set(_defaults(result["data_schema"])) == {
+        CONF_INVOCATION_NAME,
+        CONF_INVOCATION_PREFIX,
+    }
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_INVOCATION_NAME: "actionable notifications"}
+    )
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    entries = hass.config_entries.async_entries(DOMAIN)
+    devices = next(
+        item for item in entries if item.data[CONF_TRANSPORT] == TRANSPORT_ALEXA_DEVICES
+    )
+    assert devices.data[CONF_INVOCATION_PREFIX] == "open"
+    assert {item.data[CONF_TRANSPORT] for item in entries} == {
+        TRANSPORT_ALEXA_MEDIA,
+        TRANSPORT_ALEXA_DEVICES,
+    }
+    assert {
+        item.title: item.data[CONF_TRANSPORT] for item in entries
+    } == {
+        "Alexa Media Player (Custom Integration)": TRANSPORT_ALEXA_MEDIA,
+        "Alexa Devices (Native Integration)": TRANSPORT_ALEXA_DEVICES,
+    }
+
 
 async def test_duplicate_main_entry_is_rejected(hass) -> None:
     for transport in (TRANSPORT_ALEXA_MEDIA, TRANSPORT_ALEXA_DEVICES):
@@ -111,13 +276,100 @@ async def test_duplicate_main_entry_is_rejected(hass) -> None:
     assert result["type"] == "abort"
     assert result["reason"] == "already_configured"
     translations = await async_get_translations(hass, "ca", "config", {DOMAIN})
-    assert translations[f"component.{DOMAIN}.config.abort.single_instance_allowed"] == (
-        "Aquesta integració ja està configurada."
+    assert translations[f"component.{DOMAIN}.config.abort.already_configured"] == (
+        "Tots els possibles serveis ja estan configurats."
+    )
+    assert translations[
+        f"component.{DOMAIN}.config.abort.reconfigure_successful"
+    ] == "Conversa actualitzada."
+    assert translations[
+        f"component.{DOMAIN}.config.abort.alexa_media_unavailable"
+    ].startswith("No hi ha cap Echo")
+    assert translations[
+        f"component.{DOMAIN}.config.abort.alexa_devices_unavailable"
+    ].startswith("No hi ha cap dispositiu")
+    spanish = await async_get_translations(hass, "es", "config", {DOMAIN})
+    english = await async_get_translations(hass, "en", "config", {DOMAIN})
+    assert spanish[f"component.{DOMAIN}.config.abort.already_configured"] == (
+        "Todos los servicios posibles ya están configurados."
+    )
+    assert spanish[
+        f"component.{DOMAIN}.config.abort.reconfigure_successful"
+    ] == "Conversación actualizada."
+    assert spanish[
+        f"component.{DOMAIN}.config.abort.alexa_media_unavailable"
+    ].startswith("No hay ningún Echo")
+    assert spanish[
+        f"component.{DOMAIN}.config.abort.alexa_devices_unavailable"
+    ].startswith("No hay ningún dispositivo")
+    assert english[f"component.{DOMAIN}.config.abort.already_configured"] == (
+        "All available services are already configured."
+    )
+    assert english[
+        f"component.{DOMAIN}.config.abort.reconfigure_successful"
+    ] == "Conversation updated."
+    assert english[
+        f"component.{DOMAIN}.config.abort.alexa_media_unavailable"
+    ].startswith("No usable Alexa Media Player Echo")
+    assert english[
+        f"component.{DOMAIN}.config.abort.alexa_devices_unavailable"
+    ].startswith("No Alexa Devices device")
+
+
+@pytest.mark.parametrize(
+    ("transport", "reason"),
+    [
+        (TRANSPORT_ALEXA_MEDIA, "alexa_media_unavailable"),
+        (TRANSPORT_ALEXA_DEVICES, "alexa_devices_unavailable"),
+    ],
+)
+async def test_unavailable_transport_aborts_setup(hass, transport, reason) -> None:
+    """Stop setup when the selected Alexa integration is not loaded."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TRANSPORT: transport}
+    )
+    assert result["type"] == "abort"
+    assert result["reason"] == reason
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+
+@pytest.mark.parametrize(
+    ("transport", "reason"),
+    [
+        (TRANSPORT_ALEXA_MEDIA, "alexa_media_unavailable"),
+        (TRANSPORT_ALEXA_DEVICES, "alexa_devices_unavailable"),
+    ],
+)
+async def test_loaded_transport_without_targets_aborts_setup(
+    hass, monkeypatch, transport, reason
+) -> None:
+    """Stop setup when the integration is loaded but has no usable target."""
+    entry = MockConfigEntry(domain=transport)
+    entry.add_to_hass(hass)
+    monkeypatch.setattr(
+        hass.config_entries,
+        "async_loaded_entries",
+        lambda domain: [entry] if domain == transport else [],
     )
 
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TRANSPORT: transport}
+    )
+    assert result["type"] == "abort"
+    assert result["reason"] == reason
 
-async def test_deleted_group_can_be_recreated_without_recreating_it_automatically(hass) -> None:
-    """Bootstrap both groups once and let the user delete and re-add either."""
+
+async def test_deleted_group_can_be_recreated_without_recreating_it_automatically(
+    hass, monkeypatch
+) -> None:
+    """Create one group, add the other later, then recreate it after deletion."""
+    _add_available_alexa_services(hass, monkeypatch)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES}
@@ -125,20 +377,42 @@ async def test_deleted_group_can_be_recreated_without_recreating_it_automaticall
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_INVOCATION_NAME: "actionable notifications"}
     )
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    entries = hass.config_entries.async_entries(DOMAIN)
+    assert len(entries) == 1
+    devices = next(entry for entry in entries if entry.data[CONF_TRANSPORT] == TRANSPORT_ALEXA_DEVICES)
+    assert devices.data[CONF_INVOCATION_NAME] == "actionable notifications"
+    options = await hass.config_entries.options.async_init(devices.entry_id)
+    assert set(_defaults(options["data_schema"])) == {
+        CONF_INVOCATION_NAME,
+        CONF_INVOCATION_PREFIX,
+    }
+    options = await hass.config_entries.options.async_configure(
+        options["flow_id"],
+        {
+            CONF_INVOCATION_NAME: "new invocation",
+            CONF_INVOCATION_PREFIX: "abre",
+        },
+    )
+    assert options["data"][CONF_INVOCATION_NAME] == "new invocation"
+    assert options["data"][CONF_INVOCATION_PREFIX] == "abre"
+    assert CONF_SKILL_ID not in options["data"]
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_SKILL_ID: "skill-id"}
+    )
+    assert result["type"] == "create_entry"
     await hass.async_block_till_done()
     entries = hass.config_entries.async_entries(DOMAIN)
     assert len(entries) == 2
-    devices = next(entry for entry in entries if entry.data[CONF_TRANSPORT] == TRANSPORT_ALEXA_DEVICES)
     media = next(entry for entry in entries if entry.data[CONF_TRANSPORT] == TRANSPORT_ALEXA_MEDIA)
-    assert devices.data[CONF_INVOCATION_NAME] == "actionable notifications"
-    options = await hass.config_entries.options.async_init(devices.entry_id)
-    assert set(_defaults(options["data_schema"])) == {CONF_INVOCATION_NAME}
-    options = await hass.config_entries.options.async_configure(
-        options["flow_id"], {CONF_INVOCATION_NAME: "new invocation"}
-    )
-    assert options["data"][CONF_INVOCATION_NAME] == "new invocation"
-    assert CONF_SKILL_ID not in options["data"]
-
     await hass.config_entries.async_remove(media.entry_id)
     await hass.async_block_till_done()
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
@@ -204,8 +478,8 @@ async def test_all_form_fields_have_translations(hass, language) -> None:
         ("config_subentries", "user"): [_basic_schema({})],
         ("config_subentries", "reconfigure"): [_basic_schema({})],
         ("config_subentries", "alexa"): [
-            _transport_schema({CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES}),
-            _transport_schema({CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}),
+            _transport_schema({CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES}, hass),
+            _transport_schema({CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}, hass),
         ],
         ("config_subentries", "question"): [_question_schema({})],
         ("config_subentries", "actions"): [_actions_schema({})],

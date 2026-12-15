@@ -13,12 +13,16 @@
         "description": "Introdueix la configuració compartida per aquest mètode d’Alexa.",
         "data": {
           "skill_id": "ID de la skill Alexa Actionable Notifications",
-          "invocation_name": "Nom d’invocació de la skill"
+          "invocation_name": "Nom d’invocació de la skill",
+          "invocation_prefix": "Prefix de l’ordre per iniciar la skill"
         }
       }
     },
     "abort": {
-      "already_configured": "Aquesta integració ja està configurada.",
+      "already_configured": "Tots els possibles serveis ja estan configurats.",
+      "alexa_media_unavailable": "No hi ha cap Echo d’Alexa Media Player disponible. Configura Alexa Media Player i comprova que hi hagi un Echo individual abans d’afegir aquest servei.",
+      "alexa_devices_unavailable": "No hi ha cap dispositiu d’Alexa Devices disponible. Configura Alexa Devices i comprova que hi hagi almenys un dispositiu abans d’afegir aquest servei.",
+      "reconfigure_successful": "Conversa actualitzada.",
       "single_instance_allowed": "Aquesta integració ja està configurada."
     }
   },
@@ -29,7 +33,8 @@
         "description": "Defineix l’ID o el nom d’invocació de la skill per a aquest mètode d’Alexa.",
         "data": {
           "skill_id": "ID de la skill Alexa Actionable Notifications",
-          "invocation_name": "Nom d’invocació de la skill"
+          "invocation_name": "Nom d’invocació de la skill",
+          "invocation_prefix": "Prefix de l’ordre per iniciar la skill"
         }
       }
     }
@@ -85,6 +90,7 @@
       },
       "error": {
         "required": "Aquest camp és obligatori.",
+        "invalid_alexa_entity": "Tria un Alexa Media Player individual, no un grup d’altaveus.",
         "invalid_transport": "Tria una integració compatible per iniciar Alexa.",
         "invalid_triggers": "Un o més disparadors no són vàlids.",
         "invalid_actions": "Una o més accions no són vàlides."

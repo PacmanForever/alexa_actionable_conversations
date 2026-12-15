@@ -6,16 +6,22 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import script, selector, trigger
+from homeassistant.helpers import (
+    device_registry,
+    entity_registry,
+    script,
+    selector,
+    trigger,
+)
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
-    CONF_BOOTSTRAP,
     CONF_DEVICE_ID,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
+    CONF_INVOCATION_PREFIX,
     CONF_NAME,
     CONF_NO_ACTIONS,
     CONF_QUESTION,
@@ -23,11 +29,14 @@ from .const import (
     CONF_TRANSPORT,
     CONF_TRIGGERS,
     CONF_YES_ACTIONS,
+    DEFAULT_INVOCATION_PREFIX,
     DOMAIN,
     SUBENTRY_TYPE_CONVERSATION,
     TRANSPORT_ALEXA_DEVICES,
     TRANSPORT_ALEXA_MEDIA,
 )
+
+_ALEXA_MEDIA_SPEAKER_GROUP_MODEL_ID = "A3C9PE6TNYLTCH"
 
 
 def _basic_schema(defaults: dict[str, Any]) -> vol.Schema:
@@ -44,7 +53,59 @@ def _basic_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-def _transport_schema(defaults: dict[str, Any]) -> vol.Schema:
+def _alexa_media_entity_ids(hass: HomeAssistant) -> list[str]:
+    """Return Alexa Media Player entities that can launch a skill."""
+    entities = entity_registry.async_get(hass)
+    devices = device_registry.async_get(hass)
+    entity_ids = []
+    for entity in entities.entities.values():
+        if (
+            entity.platform != "alexa_media"
+            or entity.domain != "media_player"
+            or entity.disabled
+        ):
+            continue
+        state = hass.states.get(entity.entity_id)
+        if state is None:
+            continue
+        device = devices.async_get(entity.device_id) if entity.device_id else None
+        if device and device.model_id == _ALEXA_MEDIA_SPEAKER_GROUP_MODEL_ID:
+            continue
+        group_members = state.attributes.get("group_members")
+        if (
+            isinstance(group_members, list)
+            and group_members
+            and group_members[0] == entity.entity_id
+        ):
+            continue
+        entity_ids.append(entity.entity_id)
+    return entity_ids
+
+
+def _transport_unavailable_reason(
+    hass: HomeAssistant, transport: str
+) -> str | None:
+    """Return an abort reason when the selected transport has no usable target."""
+    loaded_entries = hass.config_entries.async_loaded_entries(transport)
+    if transport == TRANSPORT_ALEXA_MEDIA:
+        if not loaded_entries or not _alexa_media_entity_ids(hass):
+            return "alexa_media_unavailable"
+    elif transport == TRANSPORT_ALEXA_DEVICES:
+        devices = device_registry.async_get(hass)
+        if not loaded_entries or not any(
+            not device.disabled
+            for entry in loaded_entries
+            for device in device_registry.async_entries_for_config_entry(
+                devices, entry.entry_id
+            )
+        ):
+            return "alexa_devices_unavailable"
+    return None
+
+
+def _transport_schema(
+    defaults: dict[str, Any], hass: HomeAssistant
+) -> vol.Schema:
     """Create the Alexa settings schema for the selected transport."""
     if defaults.get(CONF_TRANSPORT) == TRANSPORT_ALEXA_MEDIA:
         return vol.Schema(
@@ -59,7 +120,8 @@ def _transport_schema(defaults: dict[str, Any]) -> vol.Schema:
                                 "integration": "alexa_media",
                                 "domain": "media_player",
                             }
-                        ]
+                        ],
+                        include_entities=_alexa_media_entity_ids(hass),
                     )
                 )
             }
@@ -120,13 +182,18 @@ def _validate_basics(user_input: dict[str, Any]) -> dict[str, str]:
     return errors
 
 
-def _validate_transport(user_input: dict[str, Any]) -> dict[str, str]:
+def _validate_transport(
+    hass: HomeAssistant, user_input: dict[str, Any]
+) -> dict[str, str]:
     """Validate the settings required by the selected Alexa transport."""
     errors: dict[str, str] = {}
     transport = user_input.get(CONF_TRANSPORT)
     if transport == TRANSPORT_ALEXA_MEDIA:
-        if not user_input.get(CONF_ALEXA_ENTITY_ID):
+        entity_id = user_input.get(CONF_ALEXA_ENTITY_ID)
+        if not entity_id:
             errors[CONF_ALEXA_ENTITY_ID] = "required"
+        elif entity_id not in _alexa_media_entity_ids(hass):
+            errors[CONF_ALEXA_ENTITY_ID] = "invalid_alexa_entity"
     elif transport == TRANSPORT_ALEXA_DEVICES:
         if not user_input.get(CONF_DEVICE_ID):
             errors[CONF_DEVICE_ID] = "required"
@@ -174,7 +241,7 @@ async def _validate_conversation(
 ) -> dict[str, str]:
     """Validate a complete conversation."""
     errors = _validate_basics(user_input)
-    errors.update(_validate_transport(user_input))
+    errors.update(_validate_transport(hass, user_input))
     errors.update(await _validate_question(hass, user_input))
     errors.update(await _validate_actions(hass, user_input))
     return errors
@@ -191,11 +258,11 @@ class _ConversationFlow(config_entries.ConfigSubentryFlow):
         """Configure the selected Alexa transport."""
         defaults = {**self._conversation_data, **(user_input or {})}
         if user_input is not None:
-            errors = _validate_transport(defaults)
+            errors = _validate_transport(self.hass, defaults)
             if errors:
                 return self.async_show_form(
                     step_id="alexa",
-                    data_schema=_transport_schema(defaults),
+                    data_schema=_transport_schema(defaults, self.hass),
                     errors=errors,
                 )
             self._conversation_data.update(user_input)
@@ -207,7 +274,7 @@ class _ConversationFlow(config_entries.ConfigSubentryFlow):
             return await self.async_step_question()
         return self.async_show_form(
             step_id="alexa",
-            data_schema=_transport_schema(defaults),
+            data_schema=_transport_schema(defaults, self.hass),
         )
 
     async def async_step_question(
@@ -264,14 +331,24 @@ def _global_schema(
         if transport == TRANSPORT_ALEXA_MEDIA
         else CONF_INVOCATION_NAME
     )
-    return vol.Schema(
-        {
+    fields = {
+        vol.Optional(
+            field,
+            description={"suggested_value": defaults.get(field, "")},
+        ): selector.TextSelector()
+    }
+    if transport == TRANSPORT_ALEXA_DEVICES:
+        fields[
             vol.Optional(
-                field,
-                description={"suggested_value": defaults.get(field, "")},
-            ): selector.TextSelector()
-        }
-    )
+                CONF_INVOCATION_PREFIX,
+                description={
+                    "suggested_value": defaults.get(
+                        CONF_INVOCATION_PREFIX, DEFAULT_INVOCATION_PREFIX
+                    )
+                },
+            )
+        ] = selector.TextSelector()
+    return vol.Schema(fields)
 
 
 class AlexaActionableConversationsConfigFlow(
@@ -298,6 +375,8 @@ class AlexaActionableConversationsConfigFlow(
             self._transport = user_input[CONF_TRANSPORT]
             if self._transport not in available:
                 return self.async_abort(reason="already_configured")
+            if reason := _transport_unavailable_reason(self.hass, self._transport):
+                return self.async_abort(reason=reason)
             return await self.async_step_settings()
         return self.async_show_form(
             step_id="user",
@@ -308,8 +387,14 @@ class AlexaActionableConversationsConfigFlow(
                             options=[
                                 selector.SelectOptionDict(value=item, label=label)
                                 for item, label in (
-                                    (TRANSPORT_ALEXA_MEDIA, "Alexa Media Player"),
-                                    (TRANSPORT_ALEXA_DEVICES, "Alexa Devices"),
+                                    (
+                                        TRANSPORT_ALEXA_MEDIA,
+                                        "Alexa Media Player (Custom Integration)",
+                                    ),
+                                    (
+                                        TRANSPORT_ALEXA_DEVICES,
+                                        "Alexa Devices (Native Integration)",
+                                    ),
                                 )
                                 if item in available
                             ],
@@ -323,23 +408,14 @@ class AlexaActionableConversationsConfigFlow(
     async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.FlowResult:
-        """Save group settings and create the other group on first setup."""
+        """Save group settings and create the selected group."""
         if user_input is not None:
-            bootstrap = not self._async_current_entries()
             return await self._async_create_group(
-                self._transport, {**user_input, CONF_BOOTSTRAP: bootstrap}
+                self._transport, user_input
             )
         return self.async_show_form(
             step_id="settings",
             data_schema=_global_schema({}, self._transport),
-        )
-
-    async def async_step_import(
-        self, user_input: dict[str, Any]
-    ) -> config_entries.FlowResult:
-        """Create the other group during first setup."""
-        return await self._async_create_group(
-            user_input[CONF_TRANSPORT], {CONF_BOOTSTRAP: False}
         )
 
     async def _async_create_group(
@@ -349,12 +425,17 @@ class AlexaActionableConversationsConfigFlow(
         await self.async_set_unique_id(transport)
         self._abort_if_unique_id_configured()
         title = (
-            "Alexa Media Player"
+            "Alexa Media Player (Custom Integration)"
             if transport == TRANSPORT_ALEXA_MEDIA
-            else "Alexa Devices"
+            else "Alexa Devices (Native Integration)"
         )
+        group_data = dict(data)
+        if transport == TRANSPORT_ALEXA_DEVICES:
+            group_data.setdefault(
+                CONF_INVOCATION_PREFIX, DEFAULT_INVOCATION_PREFIX
+            )
         return self.async_create_entry(
-            title=title, data={**data, CONF_TRANSPORT: transport}
+            title=title, data={**group_data, CONF_TRANSPORT: transport}
         )
 
     @classmethod
@@ -389,8 +470,13 @@ class AlexaActionableConversationsOptionsFlow(config_entries.OptionsFlow):
             else CONF_INVOCATION_NAME
         )
         if user_input is not None:
+            data = {field: user_input.get(field, "")}
+            if transport == TRANSPORT_ALEXA_DEVICES:
+                data[CONF_INVOCATION_PREFIX] = user_input.get(
+                    CONF_INVOCATION_PREFIX, DEFAULT_INVOCATION_PREFIX
+                )
             return self.async_create_entry(
-                title="", data={field: user_input.get(field, "")}
+                title="", data=data
             )
         return self.async_show_form(
             step_id="init",

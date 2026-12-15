@@ -20,16 +20,17 @@ from homeassistant.helpers.template import Template
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
-    CONF_BOOTSTRAP,
     CONF_DEVICE_ID,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
+    CONF_INVOCATION_PREFIX,
     CONF_NO_ACTIONS,
     CONF_QUESTION,
     CONF_SKILL_ID,
     CONF_TRANSPORT,
     CONF_TRIGGERS,
     CONF_YES_ACTIONS,
+    DEFAULT_INVOCATION_PREFIX,
     DOMAIN,
     EVENT_RESPONSE,
     INPUT_TEXT_ENTITY,
@@ -124,13 +125,22 @@ class _Conversation:
                     "Set the shared skill invocation name under the Alexa Devices "
                     "general settings."
                 )
+            invocation_prefix = self.config.get(
+                CONF_INVOCATION_PREFIX, DEFAULT_INVOCATION_PREFIX
+            )
+            if not invocation_prefix.strip():
+                raise HomeAssistantError(
+                    "Set the skill launch command prefix under the Alexa Devices "
+                    "general settings."
+                )
             await self.hass.services.async_call(
                 "alexa_devices",
                 "send_text_command",
                 {
                     CONF_DEVICE_ID: self.config[CONF_DEVICE_ID],
                     "text_command": (
-                        f"open {self.config[CONF_INVOCATION_NAME].strip()}"
+                        f"{invocation_prefix.strip()} "
+                        f"{self.config[CONF_INVOCATION_NAME].strip()}"
                     ),
                 },
                 blocking=True,
@@ -189,6 +199,13 @@ class _Coordinator:
                         CONF_INVOCATION_NAME: entry.options.get(
                             CONF_INVOCATION_NAME,
                             entry.data.get(CONF_INVOCATION_NAME, ""),
+                        ),
+                        CONF_INVOCATION_PREFIX: entry.options.get(
+                            CONF_INVOCATION_PREFIX,
+                            entry.data.get(
+                                CONF_INVOCATION_PREFIX,
+                                DEFAULT_INVOCATION_PREFIX,
+                            ),
                         ),
                     },
                 )
@@ -415,30 +432,6 @@ class _Coordinator:
             self.shutdown()
 
 
-async def _async_create_other_group(
-    hass: HomeAssistant, entry: config_entries.ConfigEntry
-) -> None:
-    """Create the other group once, without recreating groups deleted later."""
-    transport = (
-        TRANSPORT_ALEXA_DEVICES
-        if entry.data[CONF_TRANSPORT] == TRANSPORT_ALEXA_MEDIA
-        else TRANSPORT_ALEXA_MEDIA
-    )
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN,
-        context={"source": config_entries.SOURCE_IMPORT},
-        data={CONF_TRANSPORT: transport},
-    )
-    if result["type"] == "abort" and result["reason"] != "already_configured":
-        raise HomeAssistantError(f"Could not create {transport} group: {result['reason']}")
-    if result["type"] not in ("abort", "create_entry"):
-        raise HomeAssistantError(f"Could not create {transport} group: {result['type']}")
-    if hass.config_entries.async_get_entry(entry.entry_id) is not None:
-        hass.config_entries.async_update_entry(
-            entry, data={**entry.data, CONF_BOOTSTRAP: False}
-        )
-
-
 async def async_setup_entry(
     hass: HomeAssistant, entry: config_entries.ConfigEntry
 ) -> bool:
@@ -488,8 +481,6 @@ async def _async_setup_group(
             EVENT_RESPONSE, coordinator.async_handle_event
         )
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
-    if entry.data.get(CONF_BOOTSTRAP):
-        hass.async_create_task(_async_create_other_group(hass, entry))
     return True
 
 

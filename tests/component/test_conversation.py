@@ -11,6 +11,7 @@ from custom_components.alexa_actionable_conversations.const import (
     CONF_ALEXA_ENTITY_ID,
     CONF_ENABLED,
     CONF_INVOCATION_NAME,
+    CONF_INVOCATION_PREFIX,
     CONF_NAME,
     CONF_NO_ACTIONS,
     CONF_QUESTION,
@@ -18,6 +19,7 @@ from custom_components.alexa_actionable_conversations.const import (
     CONF_TRANSPORT,
     CONF_TRIGGERS,
     CONF_YES_ACTIONS,
+    DEFAULT_INVOCATION_PREFIX,
     DOMAIN,
     EVENT_RESPONSE,
     INPUT_TEXT_ENTITY,
@@ -33,11 +35,18 @@ def _conversation_entry(*, domain, title, data):
     """Create one conversation in its native Alexa Devices group."""
     config = dict(data)
     invocation = config.pop(CONF_INVOCATION_NAME)
+    invocation_prefix = config.pop(
+        CONF_INVOCATION_PREFIX, DEFAULT_INVOCATION_PREFIX
+    )
     config.pop(CONF_NAME, None)
     return MockConfigEntry(
         domain=domain,
         title="Alexa Devices",
-        data={CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES, CONF_INVOCATION_NAME: invocation},
+        data={
+            CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES,
+            CONF_INVOCATION_NAME: invocation,
+            CONF_INVOCATION_PREFIX: invocation_prefix,
+        },
         subentries_data=[{
             "subentry_id": "conversation",
             "subentry_type": SUBENTRY_TYPE_CONVERSATION,
@@ -209,8 +218,8 @@ async def test_groups_share_one_queue_and_survive_group_removal(hass) -> None:
     await hass.config_entries.async_unload(media.entry_id)
 
 
-async def test_devices_group_invocation_name_is_shared(hass) -> None:
-    """Changing group settings updates the invocation for all its conversations."""
+async def test_devices_group_launch_settings_are_shared(hass) -> None:
+    """Changing group settings updates the launch command for all conversations."""
     launches = []
     hass.services.async_register(
         "alexa_devices", "send_text_command", lambda call: launches.append(call.data)
@@ -219,7 +228,11 @@ async def test_devices_group_invocation_name_is_shared(hass) -> None:
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     hass.config_entries.async_update_entry(
-        entry, options={CONF_INVOCATION_NAME: "new skill"}
+        entry,
+        options={
+            CONF_INVOCATION_NAME: "new skill",
+            CONF_INVOCATION_PREFIX: "abre",
+        },
     )
     await hass.async_block_till_done()
     hass.bus.async_fire("door")
@@ -230,7 +243,10 @@ async def test_devices_group_invocation_name_is_shared(hass) -> None:
         EVENT_RESPONSE, {"event_id": first["event"], "event_response_type": RESPONSE_NO}
     )
     await hass.async_block_till_done()
-    assert [call["text_command"] for call in launches] == ["open new skill", "open new skill"]
+    assert [call["text_command"] for call in launches] == [
+        "abre new skill",
+        "abre new skill",
+    ]
     await hass.config_entries.async_unload(entry.entry_id)
 
 

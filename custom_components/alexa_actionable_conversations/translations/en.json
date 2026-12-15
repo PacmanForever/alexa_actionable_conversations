@@ -13,12 +13,16 @@
         "description": "Enter the shared setting for this Alexa method.",
         "data": {
           "skill_id": "Alexa Actionable Notifications skill ID",
-          "invocation_name": "Skill invocation name"
+          "invocation_name": "Skill invocation name",
+          "invocation_prefix": "Skill launch command prefix"
         }
       }
     },
     "abort": {
-      "already_configured": "This integration is already configured.",
+      "already_configured": "All available services are already configured.",
+      "alexa_media_unavailable": "No usable Alexa Media Player Echo is available. Set up Alexa Media Player and make sure an individual Echo is available before adding this service.",
+      "alexa_devices_unavailable": "No Alexa Devices device is available. Set up Alexa Devices and make sure at least one device is available before adding this service.",
+      "reconfigure_successful": "Conversation updated.",
       "single_instance_allowed": "This integration is already configured."
     }
   },
@@ -29,7 +33,8 @@
         "description": "Set the shared skill ID or invocation name for this Alexa method.",
         "data": {
           "skill_id": "Alexa Actionable Notifications skill ID",
-          "invocation_name": "Skill invocation name"
+          "invocation_name": "Skill invocation name",
+          "invocation_prefix": "Skill launch command prefix"
         }
       }
     }
@@ -85,6 +90,7 @@
       },
       "error": {
         "required": "This field is required.",
+        "invalid_alexa_entity": "Select an individual Alexa Media Player, not a speaker group.",
         "invalid_transport": "Select a supported Alexa launch integration.",
         "invalid_triggers": "One or more triggers are invalid.",
         "invalid_actions": "One or more actions are invalid."

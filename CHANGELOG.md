@@ -1,5 +1,13 @@
 # Alexa Actionable Conversations changelog
 
+## 0.5.0
+
+- Create only the selected Alexa group during setup. Add the other group separately through Add integration.
+- Exclude Alexa Media Player speaker groups from conversation targets.
+- Clarify which Alexa launch option is Home Assistant's native integration.
+- Check that the selected Alexa integration is loaded and has an available target before setup.
+- Configure the Alexa Devices launch command prefix to match the Alexa device language.
+
 ## 0.4.0
 
 - Split conversations into Alexa Media Player and Alexa Devices groups, each with shared settings.
