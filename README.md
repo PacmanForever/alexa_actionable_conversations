@@ -26,7 +26,7 @@ This integration builds on Alexa Actionable Notifications; it does not replace t
 
 These are two alternative ways to tell an Alexa device to open the same Alexa Actionable Notifications skill. Choose the one you have set up in Home Assistant:
 
-- **Alexa Devices** uses Home Assistant's built-in Alexa Devices integration. Enter the shared skill invocation name, such as `actionable notifications`, and the launch command prefix that matches the Alexa device's language, such as `open` or `abre`. The integration sends `<prefix> <invocation name>` as a text command. You do not need Alexa Media Player or a skill ID for this option.
+- **Alexa Devices** uses Home Assistant's built-in Alexa Devices integration. Enter the shared skill invocation name, such as `actionable notifications`, and the launch word Alexa understands in the device's language, not Home Assistant's. For example, use `abre` for a Spanish-speaking Echo or `open` for an English-speaking one. The integration sends `<launch word> <invocation name>` as a text command. The conversation's question is configured separately and is read after the skill opens. You do not need Alexa Media Player or a skill ID for this option.
 - **Alexa Media Player** uses the separate Alexa Media Player custom integration. Select an individual Echo entity, not a speaker group. Configure the Alexa Actionable Notifications skill ID once in the integration's general settings. You do not need Alexa Devices for this option.
 
 Both options only launch the skill. The Alexa Actionable Notifications skill and backend handle the question and send the yes/no response back to Home Assistant, where this integration runs the configured action.

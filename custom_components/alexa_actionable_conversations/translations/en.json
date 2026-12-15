@@ -14,7 +14,10 @@
         "data": {
           "skill_id": "Alexa Actionable Notifications skill ID",
           "invocation_name": "Skill invocation name",
-          "invocation_prefix": "Skill launch command prefix"
+          "invocation_prefix": "Skill launch word (e.g. open)"
+        },
+        "data_description": {
+          "invocation_prefix": "Use the word Alexa understands in the device's language, not Home Assistant's. For example, `open` in English or `abre` in Spanish. Enter only this word. The skill invocation name and conversation question are configured separately."
         }
       }
     },
@@ -34,7 +37,10 @@
         "data": {
           "skill_id": "Alexa Actionable Notifications skill ID",
           "invocation_name": "Skill invocation name",
-          "invocation_prefix": "Skill launch command prefix"
+          "invocation_prefix": "Skill launch word (e.g. open)"
+        },
+        "data_description": {
+          "invocation_prefix": "Use the word Alexa understands in the device's language, not Home Assistant's. For example, `open` in English or `abre` in Spanish. Enter only this word. The skill invocation name and conversation question are configured separately."
         }
       }
     }

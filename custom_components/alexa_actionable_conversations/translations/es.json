@@ -14,7 +14,10 @@
         "data": {
           "skill_id": "ID de la skill Alexa Actionable Notifications",
           "invocation_name": "Nombre de invocación de la skill",
-          "invocation_prefix": "Prefijo de la orden para iniciar la skill"
+          "invocation_prefix": "Palabra para abrir la skill (p. ej., «abre»)"
+        },
+        "data_description": {
+          "invocation_prefix": "Usa la palabra que Alexa entiende en el idioma configurado en el dispositivo, no en el de Home Assistant. Por ejemplo, `abre` en español o `open` en inglés. Introduce solo esa palabra. El nombre de invocación y la pregunta se configuran en campos distintos."
         }
       }
     },
@@ -34,7 +37,10 @@
         "data": {
           "skill_id": "ID de la skill Alexa Actionable Notifications",
           "invocation_name": "Nombre de invocación de la skill",
-          "invocation_prefix": "Prefijo de la orden para iniciar la skill"
+          "invocation_prefix": "Palabra para abrir la skill (p. ej., «abre»)"
+        },
+        "data_description": {
+          "invocation_prefix": "Usa la palabra que Alexa entiende en el idioma configurado en el dispositivo, no en el de Home Assistant. Por ejemplo, `abre` en español o `open` en inglés. Introduce solo esa palabra. El nombre de invocación y la pregunta se configuran en campos distintos."
         }
       }
     }

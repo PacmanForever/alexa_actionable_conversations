@@ -1,5 +1,9 @@
 # Alexa Actionable Conversations changelog
 
+## Unreleased
+
+- Explain that the Alexa Devices launch word follows the device language and is separate from the invocation name and conversation question.
+
 ## 0.5.0
 
 - Create only the selected Alexa group during setup. Add the other group separately through Add integration.
