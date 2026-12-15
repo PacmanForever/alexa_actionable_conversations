@@ -52,12 +52,6 @@
   "config_subentries": {
     "conversation": {
       "entry_type": "Conversation",
-      "status": {
-        "has_trigger": "With trigger",
-        "no_trigger": "No trigger",
-        "has_continuation": "Has continuations",
-        "no_continuation": "No continuations"
-      },
       "initiate_flow": {
         "user": "New conversation",
         "reconfigure": "Reconfigure conversation"
@@ -115,7 +109,11 @@
           "description": "Choose a name and whether the conversation is enabled.",
           "data": {
             "name": "Conversation name",
-            "enabled": "Enable conversation"
+            "enabled": "Enable conversation",
+            "has_trigger": "With trigger",
+            "no_trigger": "No trigger",
+            "has_continuation": "Has continuations",
+            "no_continuation": "No continuations"
           }
         }
       },

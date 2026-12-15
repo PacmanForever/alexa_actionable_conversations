@@ -214,7 +214,10 @@ async def _conversation_display_title(
     translations = await async_get_translations(
         hass, hass.config.language, "config_subentries", {DOMAIN}
     )
-    prefix = f"component.{DOMAIN}.config_subentries.conversation.status."
+    prefix = (
+        f"component.{DOMAIN}.config_subentries.conversation."
+        "step.reconfigure.data."
+    )
     trigger_status = "has_trigger" if data.get(CONF_TRIGGERS) else "no_trigger"
     continuation_status = (
         "has_continuation"

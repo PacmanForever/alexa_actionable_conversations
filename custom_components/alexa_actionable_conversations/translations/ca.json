@@ -52,12 +52,6 @@
   "config_subentries": {
     "conversation": {
       "entry_type": "Conversa",
-      "status": {
-        "has_trigger": "Amb desencadenant",
-        "no_trigger": "Sense desencadenant",
-        "has_continuation": "Té continuacions",
-        "no_continuation": "Sense continuacions"
-      },
       "initiate_flow": {
         "user": "Nova conversa",
         "reconfigure": "Reconfigura la conversa"
@@ -115,7 +109,11 @@
           "description": "Tria el nom i si la conversa està activada.",
           "data": {
             "name": "Nom de la conversa",
-            "enabled": "Activa la conversa"
+            "enabled": "Activa la conversa",
+            "has_trigger": "Amb desencadenant",
+            "no_trigger": "Sense desencadenant",
+            "has_continuation": "Té continuacions",
+            "no_continuation": "Sense continuacions"
           }
         }
       },

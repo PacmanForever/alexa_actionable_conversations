@@ -52,12 +52,6 @@
   "config_subentries": {
     "conversation": {
       "entry_type": "Conversación",
-      "status": {
-        "has_trigger": "Con desencadenante",
-        "no_trigger": "Sin desencadenante",
-        "has_continuation": "Tiene continuaciones",
-        "no_continuation": "Sin continuaciones"
-      },
       "initiate_flow": {
         "user": "Nueva conversación",
         "reconfigure": "Reconfigurar conversación"
@@ -115,7 +109,11 @@
           "description": "Elige el nombre y si la conversación está activada.",
           "data": {
             "name": "Nombre de la conversación",
-            "enabled": "Activar conversación"
+            "enabled": "Activar conversación",
+            "has_trigger": "Con desencadenante",
+            "no_trigger": "Sin desencadenante",
+            "has_continuation": "Tiene continuaciones",
+            "no_continuation": "Sin continuaciones"
           }
         }
       },
