@@ -69,6 +69,34 @@ Copy `custom_components/alexa_actionable_conversations` into the `custom_compone
 
 Add more conversations from the integration page. Each can be edited, disabled, or deleted independently. Use each group's **Configure** button to change its shared skill ID or invocation name. A group can be deleted in Home Assistant, which also deletes its conversations. Add the integration again and select the missing method to recreate a deleted group.
 
+### Screenshots
+
+These are captures of the real Home Assistant 2026.12.2 interface, not mockups. The Alexa Media Player path uses a local synthetic Echo and a placeholder skill ID. No Alexa account, Alexa Actionable Notifications service, or physical device is connected. The sample conversation has no trigger, response actions, or continuation, and was never launched.
+
+**Choose an Alexa launch method**
+
+![The setup dialog offering Alexa Media Player and native Alexa Devices launch methods.](docs/images/alexa-method.png)
+
+**Configure shared Alexa settings**
+
+![The shared skill ID field and the default maximum of 10 questions per linked chain.](docs/images/alexa-group-settings.png)
+
+**Select the conversation's Echo**
+
+![The conversation Alexa settings form with the synthetic demo Echo selected.](docs/images/alexa-demo-device.png)
+
+**Set the trigger and question**
+
+![The trigger and question form with an empty optional trigger and a sample question.](docs/images/alexa-trigger-question.png)
+
+**Configure response actions**
+
+![The separate Home Assistant action fields for yes, no, and no response.](docs/images/alexa-response-actions.png)
+
+**Choose conversation links**
+
+![The separate continuation selectors for yes/no answers and no response.](docs/images/alexa-conversation-links.png)
+
 Conversation titles end with three fixed icon positions, in this order: `🔗` means another conversation links to this one, otherwise `▪️`; `⚡` means it has a trigger, otherwise `▪️`; and `🔗` means it links to a next conversation, otherwise `▪️`. For example, `Doorbell 🔗 ⚡ 🔗` is triggered, is linked from another conversation, and continues to another conversation.
 
 Configurations from version 0.3.0 and earlier are not migrated. Remove the old beta integration and add it again to set up the groups and conversations.
