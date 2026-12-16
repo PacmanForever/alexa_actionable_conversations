@@ -73,6 +73,10 @@ Add more conversations from the integration page. Each can be edited, disabled, 
 
 These are captures of the real Home Assistant interface, not mockups. The original configuration screens were captured on Home Assistant 2026.12.2; the updated method picker and new multi-conversation screens were captured on 2026.10.4. The Alexa Media Player path uses a local synthetic Echo and a placeholder skill ID. No Alexa account, Alexa Actionable Notifications service, or physical device is connected. The sample conversations have no triggers, response actions, or continuations, and were never launched.
 
+**Alphabetically sorted conversation destinations**
+
+![The continuation selector listing End conversation and four configured conversations alphabetically.](docs/images/alexa-conversation-options-sorted.png)
+
 **Choose an Alexa launch method**
 
 ![The setup dialog offering Alexa Media Player and native Alexa Devices launch methods.](docs/images/alexa-method.png)
@@ -100,10 +104,6 @@ These are captures of the real Home Assistant interface, not mockups. The origin
 **Choose conversation links**
 
 ![The separate continuation selectors for yes/no answers and no response.](docs/images/alexa-conversation-links.png)
-
-**Alphabetically sorted conversation destinations**
-
-![The continuation selector listing End conversation and four configured conversations alphabetically.](docs/images/alexa-conversation-options-sorted.png)
 
 Conversation titles end with three fixed icon positions, in this order: `🔗` means another conversation links to this one, otherwise `▪️`; `⚡` means it has a trigger, otherwise `▪️`; and `🔗` means it links to a next conversation, otherwise `▪️`. For example, `Doorbell 🔗 ⚡ 🔗` is triggered, is linked from another conversation, and continues to another conversation.
 
