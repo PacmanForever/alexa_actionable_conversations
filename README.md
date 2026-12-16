@@ -103,7 +103,7 @@ These are captures of the real Home Assistant interface, not mockups. The origin
 
 **Alphabetically sorted conversation destinations**
 
-![The continuation selector listing End conversation and four configured conversations alphabetically.](docs/images/alexa-conversation-options-sorted.png)
+![The continuation selector listing End conversation and four conversations alphabetically without the integration-type suffix.](docs/images/alexa-conversation-options-sorted.png)
 
 Conversation titles end with three fixed icon positions, in this order: `🔗` means another conversation links to this one, otherwise `▪️`; `⚡` means it has a trigger, otherwise `▪️`; and `🔗` means it links to a next conversation, otherwise `▪️`. For example, `Doorbell 🔗 ⚡ 🔗` is triggered, is linked from another conversation, and continues to another conversation.
 

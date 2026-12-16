@@ -189,6 +189,8 @@ def _conversation_options(hass: HomeAssistant, defaults: dict[str, Any]) -> list
         selector.SelectOptionDict(value="", label="End conversation")
     ]
     for entry in hass.config_entries.async_entries(DOMAIN):
+        group_title = entry.title.removesuffix(" (Custom Integration)")
+        group_title = group_title.removesuffix(" (Native Integration)")
         for subentry in entry.subentries.values():
             if subentry.subentry_type != SUBENTRY_TYPE_CONVERSATION:
                 continue
@@ -197,7 +199,7 @@ def _conversation_options(hass: HomeAssistant, defaults: dict[str, Any]) -> list
                     value=conversation_ref(entry.entry_id, subentry.subentry_id),
                     label=(
                         f"{subentry.data.get(CONF_NAME, subentry.title)} "
-                        f"({entry.title})"
+                        f"({group_title})"
                     ),
                 )
             )

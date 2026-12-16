@@ -169,11 +169,11 @@ def test_continuations_schema_contains_only_conversation_links(hass) -> None:
 
 
 def test_continuation_options_are_sorted_alphabetically(hass) -> None:
-    """Sort conversation destinations and special options by their labels."""
-    entry = MockConfigEntry(
+    """Sort destinations and omit transport details from group names."""
+    media_entry = MockConfigEntry(
         domain=DOMAIN,
-        title="Alexa Devices",
-        data={CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES},
+        title="Alexa Media Player (Custom Integration)",
+        data={CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA},
         subentries_data=[
             {
                 "subentry_id": name.lower(),
@@ -181,10 +181,24 @@ def test_continuation_options_are_sorted_alphabetically(hass) -> None:
                 "title": name,
                 "data": {CONF_NAME: name},
             }
-            for name in ("zulu", "Bravo", "alpha")
+            for name in ("zulu", "alpha")
         ],
     )
-    entry.add_to_hass(hass)
+    devices_entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Alexa Devices (Native Integration)",
+        data={CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES},
+        subentries_data=[
+            {
+                "subentry_id": "bravo",
+                "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+                "title": "Bravo",
+                "data": {CONF_NAME: "Bravo"},
+            }
+        ],
+    )
+    media_entry.add_to_hass(hass)
+    devices_entry.add_to_hass(hass)
 
     schema = _continuations_schema(
         {CONF_RESPONSE_NEXT: "missing-entry/missing-subentry"}, hass
@@ -193,11 +207,11 @@ def test_continuation_options_are_sorted_alphabetically(hass) -> None:
     options = schema.schema[marker].config["options"]
 
     assert [option["label"] for option in options] == [
-        "alpha (Alexa Devices)",
+        "alpha (Alexa Media Player)",
         "Bravo (Alexa Devices)",
         "End conversation",
         "Unavailable conversation (missing-entry/missing-subentry)",
-        "zulu (Alexa Devices)",
+        "zulu (Alexa Media Player)",
     ]
 
 

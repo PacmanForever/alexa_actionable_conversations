@@ -1,5 +1,10 @@
 # Alexa Actionable Conversations changelog
 
+## 0.8.7
+
+- Sort Alexa and conversation selectors alphabetically, and shorten conversation destination labels.
+- Add screenshots showing multiple configured conversations and their sorted destinations.
+
 ## 0.8.6
 
 - Add an optional delay in seconds before sending a triggered question.
