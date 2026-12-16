@@ -93,10 +93,15 @@ The integration currently sends a text question, so only these response routes a
 | --- | --- | --- |
 | Yes | Yes | Yes |
 | No | Yes | Yes |
+| Choose from options | Not supported yet | Not supported yet |
+| Number | Not supported yet | Not supported yet |
+| Duration | Not supported yet | Not supported yet |
+| Date or time | Not supported yet | Not supported yet |
+| Free text | Not supported yet | Not supported yet |
 | No response or cancellation | Yes | Yes |
 | Timeout | Yes | Yes |
 
-Yes and no use their own action fields. A no-response event, cancellation, or timeout uses its own action field and can also continue to another conversation. Choice, number, duration, date/time, and free-text response modes are not currently configurable.
+Yes and no use their own action fields. A no-response event, cancellation, or timeout uses its own action field and can also continue to another conversation. The unsupported response types are listed as future reference; they are not currently configurable.
 
 ## Tests
 
