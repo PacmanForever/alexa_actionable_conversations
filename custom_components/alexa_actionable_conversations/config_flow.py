@@ -95,7 +95,7 @@ def _alexa_media_entity_ids(hass: HomeAssistant) -> list[str]:
         ):
             continue
         entity_ids.append(entity.entity_id)
-    return entity_ids
+    return sorted(entity_ids, key=str.casefold)
 
 
 def _transport_unavailable_reason(
@@ -217,7 +217,7 @@ def _conversation_options(hass: HomeAssistant, defaults: dict[str, Any]) -> list
                 )
             )
             known_values.add(value)
-    return options
+    return sorted(options, key=lambda option: option["label"].casefold())
 
 
 def _actions_schema(defaults: dict[str, Any]) -> vol.Schema:
@@ -497,6 +497,21 @@ class AlexaActionableConversationsConfigFlow(
         ]
         if not available:
             return self.async_abort(reason="already_configured")
+        transport_options = [
+            selector.SelectOptionDict(value=item, label=label)
+            for item, label in (
+                (
+                    TRANSPORT_ALEXA_MEDIA,
+                    "Alexa Media Player (Custom Integration)",
+                ),
+                (
+                    TRANSPORT_ALEXA_DEVICES,
+                    "Alexa Devices (Native Integration)",
+                ),
+            )
+            if item in available
+        ]
+        transport_options.sort(key=lambda option: option["label"].casefold())
         if user_input is not None:
             self._transport = user_input[CONF_TRANSPORT]
             if self._transport not in available:
@@ -508,22 +523,11 @@ class AlexaActionableConversationsConfigFlow(
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_TRANSPORT): selector.SelectSelector(
+                    vol.Required(
+                        CONF_TRANSPORT, default=available[0]
+                    ): selector.SelectSelector(
                         selector.SelectSelectorConfig(
-                            options=[
-                                selector.SelectOptionDict(value=item, label=label)
-                                for item, label in (
-                                    (
-                                        TRANSPORT_ALEXA_MEDIA,
-                                        "Alexa Media Player (Custom Integration)",
-                                    ),
-                                    (
-                                        TRANSPORT_ALEXA_DEVICES,
-                                        "Alexa Devices (Native Integration)",
-                                    ),
-                                )
-                                if item in available
-                            ],
+                            options=transport_options,
                             mode=selector.SelectSelectorMode.DROPDOWN,
                         )
                     )

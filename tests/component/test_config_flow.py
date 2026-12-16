@@ -88,7 +88,9 @@ async def test_alexa_media_selector_excludes_speaker_groups(hass) -> None:
         group_members=[active_group_id, "media_player.active_member"],
     )
 
-    assert set(_alexa_media_entity_ids(hass)) == {echo_id, active_member_id}
+    assert _alexa_media_entity_ids(hass) == sorted(
+        [echo_id, active_member_id]
+    )
     schema = _transport_schema({CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}, hass)
     marker = next(
         key for key in schema.schema if key.schema == CONF_ALEXA_ENTITY_ID
@@ -164,6 +166,39 @@ def test_continuations_schema_contains_only_conversation_links(hass) -> None:
         CONF_RESPONSE_NEXT,
         CONF_YES_NEXT,
     } == set(defaults)
+
+
+def test_continuation_options_are_sorted_alphabetically(hass) -> None:
+    """Sort conversation destinations and special options by their labels."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Alexa Devices",
+        data={CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES},
+        subentries_data=[
+            {
+                "subentry_id": name.lower(),
+                "subentry_type": SUBENTRY_TYPE_CONVERSATION,
+                "title": name,
+                "data": {CONF_NAME: name},
+            }
+            for name in ("zulu", "Bravo", "alpha")
+        ],
+    )
+    entry.add_to_hass(hass)
+
+    schema = _continuations_schema(
+        {CONF_RESPONSE_NEXT: "missing-entry/missing-subentry"}, hass
+    )
+    marker = next(key for key in schema.schema if key.schema == CONF_RESPONSE_NEXT)
+    options = schema.schema[marker].config["options"]
+
+    assert [option["label"] for option in options] == [
+        "alpha (Alexa Devices)",
+        "Bravo (Alexa Devices)",
+        "End conversation",
+        "Unavailable conversation (missing-entry/missing-subentry)",
+        "zulu (Alexa Devices)",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -291,17 +326,18 @@ async def test_global_setup_and_optional_skill_id(hass, monkeypatch) -> None:
     _add_available_alexa_services(hass, monkeypatch)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert set(_defaults(result["data_schema"])) == {CONF_TRANSPORT}
+    assert _defaults(result["data_schema"])[CONF_TRANSPORT] == TRANSPORT_ALEXA_MEDIA
     transport_marker = next(
         key for key in result["data_schema"].schema if key.schema == CONF_TRANSPORT
     )
     assert result["data_schema"].schema[transport_marker].config["options"] == [
         {
-            "value": TRANSPORT_ALEXA_MEDIA,
-            "label": "Alexa Media Player (Custom Integration)",
-        },
-        {
             "value": TRANSPORT_ALEXA_DEVICES,
             "label": "Alexa Devices (Native Integration)",
+        },
+        {
+            "value": TRANSPORT_ALEXA_MEDIA,
+            "label": "Alexa Media Player (Custom Integration)",
         },
     ]
     result = await hass.config_entries.flow.async_configure(
