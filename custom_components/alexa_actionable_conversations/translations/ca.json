@@ -90,9 +90,13 @@
           "title": "Accions de resposta",
           "description": "Tria les accions de Home Assistant que s’executaran per a cada resposta.",
           "data": {
+            "any_actions": "Acció independentment de la resposta",
             "yes_actions": "Acció si la resposta és sí",
             "no_actions": "Acció si la resposta és no",
             "none_actions": "Acció si no hi ha resposta o Alexa cancel·la"
+          },
+          "data_description": {
+            "any_actions": "S’executa abans de l’acció específica del sí o del no. No s’executa si no hi ha resposta, es cancel·la o s’esgota el temps."
           }
         },
         "continuations": {

@@ -1,5 +1,10 @@
 # Alexa Actionable Conversations changelog
 
+## 0.9.0
+
+- Add a shared action for yes/no answers, running before the answer-specific action.
+- Exclude no-response, cancellation, and timeout routes from the shared action.
+
 ## 0.8.7
 
 - Sort Alexa and conversation selectors alphabetically, and shorten conversation destination labels.

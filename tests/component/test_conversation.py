@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.alexa_actionable_conversations.const import (
     CONF_DEVICE_ID,
     CONF_ALEXA_ENTITY_ID,
+    CONF_ANY_ACTIONS,
     CONF_CHAIN_LIMIT,
     CONF_CONDITIONS,
     CONF_DATE_TIME_NEXT,
@@ -189,6 +190,68 @@ async def test_conversations_share_queue_and_route_responses(hass) -> None:
     hass.bus.async_fire(EVENT_RESPONSE, {"event_id": second["event"], "event_response_type": RESPONSE_YES})
     await hass.async_block_till_done()
     assert responses == ["door", "window"]
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_any_response_actions_run_before_yes_or_no_only(hass) -> None:
+    """Run shared actions before yes/no actions, but not for no response."""
+    calls = []
+    hass.services.async_register(
+        "alexa_devices", "send_text_command", lambda _call: None
+    )
+    hass.services.async_register(
+        "test_conversation",
+        "record",
+        lambda call: calls.append(call.data["result"]),
+    )
+    entry = _conversation_entry(
+        domain=DOMAIN,
+        title="Doorbell",
+        data={
+            CONF_TRIGGERS: [{"platform": "event", "event_type": "doorbell"}],
+            CONF_QUESTION: "Should I turn on the light?",
+            CONF_DEVICE_ID: "echo",
+            CONF_ANY_ACTIONS: [
+                {"action": "test_conversation.record", "data": {"result": "any"}}
+            ],
+            CONF_YES_ACTIONS: [
+                {"action": "test_conversation.record", "data": {"result": "yes"}}
+            ],
+            CONF_NO_ACTIONS: [
+                {"action": "test_conversation.record", "data": {"result": "no"}}
+            ],
+            CONF_NONE_ACTIONS: [
+                {"action": "test_conversation.record", "data": {"result": "none"}}
+            ],
+        },
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+
+    for response_type, expected in (
+        (RESPONSE_YES, ["any", "yes"]),
+        (RESPONSE_NO, ["any", "no"]),
+        (RESPONSE_NONE, ["none"]),
+    ):
+        hass.bus.async_fire("doorbell")
+        await hass.async_block_till_done()
+        state = json.loads(hass.states.get(INPUT_TEXT_ENTITY).state)
+        hass.bus.async_fire(
+            EVENT_RESPONSE,
+            {
+                "event_id": state["event"],
+                "event_response_type": response_type,
+            },
+        )
+        await hass.async_block_till_done()
+        assert calls[-len(expected):] == expected
+
+    hass.bus.async_fire("doorbell")
+    await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN]["coordinator"]
+    await coordinator.async_handle_timeout(coordinator.active.event_id)
+    await hass.async_block_till_done()
+    assert calls == ["any", "yes", "any", "no", "none", "none"]
     await hass.config_entries.async_unload(entry.entry_id)
 
 

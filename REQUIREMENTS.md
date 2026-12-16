@@ -15,6 +15,7 @@
 - Start the existing Alexa Actionable Notifications skill through Alexa Media Player or Alexa Devices.
 - Pass the question, conversation event ID, and unique request ID through the state expected by the skill.
 - Run the configured yes/no actions when the matching `alexa_actionable_notification` event arrives.
+- Run a shared action before the yes- or no-specific action for yes/no responses only.
 - Run response actions before starting a selected continuation. If action execution reports a Home Assistant error, report it and still advance to the selected continuation.
 - Allow a shared continuation to follow either a yes or no answer. A yes- or no-specific continuation overrides the shared continuation for that answer.
 - Route no-response, cancellation, and timeout through the no-response continuation, not the shared yes/no continuation.

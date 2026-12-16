@@ -90,9 +90,13 @@
           "title": "Response actions",
           "description": "Choose the Home Assistant actions to run for each response.",
           "data": {
+            "any_actions": "Action regardless of the answer",
             "yes_actions": "Action when the answer is yes",
             "no_actions": "Action when the answer is no",
             "none_actions": "Action when there is no response or Alexa cancels"
+          },
+          "data_description": {
+            "any_actions": "Runs before the yes- or no-specific action. Does not run for no response, cancellation, or timeout."
           }
         },
         "continuations": {

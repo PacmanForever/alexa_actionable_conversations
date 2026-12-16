@@ -21,6 +21,7 @@ from custom_components.alexa_actionable_conversations.config_flow import (
 )
 from custom_components.alexa_actionable_conversations.const import (
     CONF_ALEXA_ENTITY_ID,
+    CONF_ANY_ACTIONS,
     CONF_CHAIN_LIMIT,
     CONF_CONDITIONS,
     CONF_DEVICE_ID,
@@ -133,6 +134,7 @@ def test_actions_schema_contains_only_response_actions() -> None:
     """Keep conversation links out of the response actions form."""
     defaults = _defaults(_actions_schema({}))
     assert {
+        CONF_ANY_ACTIONS,
         CONF_NO_ACTIONS,
         CONF_NONE_ACTIONS,
         CONF_YES_ACTIONS,
@@ -322,6 +324,7 @@ async def _finish_conversation(hass, result, name, question, previous_question=N
     )
     assert result["step_id"] == "actions"
     if previous_question is not None:
+        assert _defaults(result["data_schema"])[CONF_ANY_ACTIONS] == []
         assert _defaults(result["data_schema"])[CONF_YES_ACTIONS] == []
         assert _defaults(result["data_schema"])[CONF_NO_ACTIONS] == []
     result = await manager.async_configure(

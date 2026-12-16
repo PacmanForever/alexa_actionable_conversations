@@ -65,7 +65,7 @@ Copy `custom_components/alexa_actionable_conversations` into the `custom_compone
 3. On the group page, choose **New conversation**. Name it and choose whether it is enabled.
 4. Select an individual [Alexa Media Player](https://github.com/alandtse/alexa_media_player) Echo entity or an [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/) device for this conversation. Alexa speaker groups are excluded because they may not launch the question correctly.
 5. Choose one or more Home Assistant triggers using the visual trigger editor, optionally add conditions and a delay in seconds, and write the question. The conversation starts only when all conditions are true, then waits for the configured delay before sending the question. Leave the trigger empty for a conversation that is started only by another conversation.
-6. Configure actions for yes, no, or no response in the response-actions step. In the separate conversation-links step, optionally select a next conversation for each result.
+6. Configure a shared action for yes/no answers, optional yes- and no-specific actions, and an action for no response in the response-actions step. The shared action runs first and does not run for cancellation, no response, or timeout. In the separate conversation-links step, optionally select a next conversation for each result.
 
 Add more conversations from the integration page. Each can be edited, disabled, or deleted independently. Use each group's **Configure** button to change its shared skill ID or invocation name. A group can be deleted in Home Assistant, which also deletes its conversations. Add the integration again and select the missing method to recreate a deleted group.
 
@@ -115,7 +115,7 @@ Questions are limited by the 255-character state expected by Alexa Actionable No
 
 ### Link conversations
 
-Yes and no answers can use a shared next conversation, regardless of which answer Alexa returns. A yes- or no-specific destination overrides the shared destination for that answer. No response, Alexa cancellation, and timeout do not use the shared destination; they use the separate no-response continuation. The response actions finish before the selected continuation starts. If action execution raises a Home Assistant error, it is logged and reported, but the configured continuation still runs.
+Yes and no answers can use a shared action and a shared next conversation, regardless of which answer Alexa returns. The shared action runs before the yes- or no-specific action. A yes- or no-specific destination overrides the shared destination for that answer. No response, Alexa cancellation, and timeout do not run the shared action or use the shared destination; they use the separate no-response action and continuation. The response actions finish before the selected continuation starts. If action execution raises a Home Assistant error, it is logged and reported, but later response actions and the configured continuation still run.
 
 The next-conversation selectors are separate from the action editors, so links do not require automations or scripts. A linked conversation does not need its own trigger; a trigger starts a new chain, while links preserve the current chain and its response variables. Conditions are evaluated when a Home Assistant trigger starts a conversation. A linked continuation does not re-run the target conversation's trigger or conditions.
 

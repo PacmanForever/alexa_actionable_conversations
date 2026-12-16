@@ -20,6 +20,7 @@ from homeassistant.helpers.template import Template
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
+    CONF_ANY_ACTIONS,
     CONF_CHAIN_LIMIT,
     CONF_CONDITIONS,
     CONF_DATE_TIME_NEXT,
@@ -143,6 +144,12 @@ class _Conversation:
         )
         self.yes_script = script.Script(
             hass, config.get(CONF_YES_ACTIONS, []), f"{self.title} - yes", DOMAIN
+        )
+        self.any_script = script.Script(
+            hass,
+            config.get(CONF_ANY_ACTIONS, []),
+            f"{self.title} - any response",
+            DOMAIN,
         )
         self.no_script = script.Script(
             hass, config.get(CONF_NO_ACTIONS, []), f"{self.title} - no", DOMAIN
@@ -348,6 +355,7 @@ class _Coordinator:
                 else:
                     config[CONF_CONDITIONS] = []
                 for action_key in (
+                    CONF_ANY_ACTIONS,
                     CONF_YES_ACTIONS,
                     CONF_NO_ACTIONS,
                     CONF_RESPONSE_ACTIONS,
@@ -567,16 +575,22 @@ class _Coordinator:
         question = self.active.question
         response_type = event.data.get("event_response_type")
         if response_type == RESPONSE_YES:
-            response_script = question.conversation.yes_script
+            response_scripts = [
+                question.conversation.any_script,
+                question.conversation.yes_script,
+            ]
             next_key = CONF_YES_NEXT
         elif response_type == RESPONSE_NO:
-            response_script = question.conversation.no_script
+            response_scripts = [
+                question.conversation.any_script,
+                question.conversation.no_script,
+            ]
             next_key = CONF_NO_NEXT
         elif response_type == RESPONSE_NONE:
-            response_script = question.conversation.none_script
+            response_scripts = [question.conversation.none_script]
             next_key = CONF_NONE_NEXT
         elif response_type in _RESPONSE_NEXT_FIELDS:
-            response_script = question.conversation.response_script
+            response_scripts = [question.conversation.response_script]
             next_key = _RESPONSE_NEXT_FIELDS[response_type]
         else:
             return
@@ -591,7 +605,7 @@ class _Coordinator:
             return
         await self._async_run_response_route(
             question,
-            response_script,
+            response_scripts,
             response_type,
             event.data.get("event_response"),
             next_ref,
@@ -614,7 +628,7 @@ class _Coordinator:
             )
             await self._async_run_response_route(
                 question,
-                conversation.none_script,
+                [conversation.none_script],
                 RESPONSE_TIMEOUT,
                 None,
                 conversation.config.get(CONF_NONE_NEXT, ""),
@@ -626,7 +640,7 @@ class _Coordinator:
     async def _async_run_response_route(
         self,
         question: _Question,
-        response_script: script.Script,
+        response_scripts: list[script.Script],
         response_type: str,
         response_value: Any,
         next_ref: str,
@@ -641,14 +655,18 @@ class _Coordinator:
         }
         self.processing_response = True
         try:
-            await response_script.async_run(variables, context)
-        except HomeAssistantError:
-            _LOGGER.exception(
-                "Could not run the %s response action for conversation %s",
-                response_type,
-                conversation.title,
-            )
-            conversation.notify("The response action could not be completed.")
+            for response_script in response_scripts:
+                try:
+                    await response_script.async_run(variables, context)
+                except HomeAssistantError:
+                    _LOGGER.exception(
+                        "Could not run the %s response action for conversation %s",
+                        response_type,
+                        conversation.title,
+                    )
+                    conversation.notify(
+                        "The response action could not be completed."
+                    )
         finally:
             if conversation.enabled and next_ref:
                 self._queue_continuation(

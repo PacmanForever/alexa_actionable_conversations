@@ -19,6 +19,7 @@ from homeassistant.helpers import (
 
 from .const import (
     CONF_ALEXA_ENTITY_ID,
+    CONF_ANY_ACTIONS,
     CONF_CHAIN_LIMIT,
     CONF_CONDITIONS,
     CONF_DELAY_SECONDS,
@@ -227,6 +228,9 @@ def _actions_schema(defaults: dict[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
             vol.Optional(
+                CONF_ANY_ACTIONS, default=defaults.get(CONF_ANY_ACTIONS, [])
+            ): selector.ActionSelector(),
+            vol.Optional(
                 CONF_YES_ACTIONS, default=defaults.get(CONF_YES_ACTIONS, [])
             ): selector.ActionSelector(),
             vol.Optional(
@@ -322,9 +326,10 @@ async def _validate_question(
 async def _validate_actions(
     hass, user_input: dict[str, Any]
 ) -> dict[str, str]:
-    """Validate actions for yes, no, and no-response results."""
+    """Validate actions for any response, yes, no, and no-response results."""
     errors: dict[str, str] = {}
     for action_key in (
+        CONF_ANY_ACTIONS,
         CONF_YES_ACTIONS,
         CONF_NO_ACTIONS,
         CONF_NONE_ACTIONS,
