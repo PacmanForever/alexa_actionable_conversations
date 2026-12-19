@@ -59,7 +59,6 @@
       "step": {
         "user": {
           "title": "Conversation details",
-          "description": "Choose a name, Alexa device, delay, and question, and whether the conversation is enabled.",
           "data": {
             "name": "Conversation name",
             "enabled": "Enable conversation",
@@ -105,7 +104,6 @@
         },
         "reconfigure": {
           "title": "Conversation details",
-          "description": "Choose a name, Alexa device, delay, and question, and whether the conversation is enabled.",
           "data": {
             "name": "Conversation name",
             "enabled": "Enable conversation",

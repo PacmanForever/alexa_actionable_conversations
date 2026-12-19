@@ -770,9 +770,11 @@ async def test_all_form_fields_have_translations(hass, language) -> None:
             step_data = step_data["conversation"]
         step_translation = step_data["step"][step]
         assert loaded[f"{prefix}.step.{step}.title"] == step_translation["title"]
-        assert loaded[f"{prefix}.step.{step}.description"] == step_translation[
-            "description"
-        ]
+        description_key = f"{prefix}.step.{step}.description"
+        if "description" in step_translation:
+            assert loaded[description_key] == step_translation["description"]
+        else:
+            assert description_key not in loaded
         labels = step_translation["data"]
         for schema in step_schemas:
             for field in _defaults(schema):
