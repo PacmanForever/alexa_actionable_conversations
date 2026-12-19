@@ -59,28 +59,22 @@
       "step": {
         "user": {
           "title": "Detalls de la conversa",
-          "description": "Tria el nom i si la conversa està activada.",
+          "description": "Tria el nom, el dispositiu Alexa, el retard i la pregunta, i si la conversa està activada.",
           "data": {
             "name": "Nom de la conversa",
-            "enabled": "Activa la conversa"
-          }
-        },
-        "alexa": {
-          "title": "Configuració d’Alexa",
-          "description": "Introdueix les dades de la integració d’Alexa seleccionada.",
-          "data": {
+            "enabled": "Activa la conversa",
             "alexa_entity_id": "Alexa Media Player",
-            "device_id": "Dispositiu Alexa"
-          }
-        },
-        "question": {
-          "title": "Disparador i pregunta",
-          "description": "Tria quan s’iniciarà la conversa, les condicions opcionals i què preguntarà Alexa. Deixa el disparador buit si només s’inicia des d’una altra conversa.",
-          "data": {
-            "triggers": "Disparador (opcional per a converses enllaçades)",
-            "conditions": "Condicions (opcional)",
+            "device_id": "Dispositiu Alexa",
             "delay_seconds": "Retard abans de la pregunta (segons)",
             "question": "Pregunta"
+          }
+        },
+        "triggers": {
+          "title": "Disparadors i condicions ⚡",
+          "description": "Tria quan s’iniciarà la conversa i les condicions opcionals. Deixa els disparadors buits si només s’inicia des d’una altra conversa.",
+          "data": {
+            "triggers": "Disparadors (opcional per a converses enllaçades)",
+            "conditions": "Condicions (opcional)"
           },
           "data_description": {
             "conditions": "La conversa només s’inicia si es compleixen totes les condicions."
@@ -100,7 +94,7 @@
           }
         },
         "continuations": {
-          "title": "Vinculació de converses",
+          "title": "Vinculació de converses 🔗",
           "description": "Tria una conversa següent comuna per a les respostes sí/no i, si cal, una de diferent per al sí o el no. La no-resposta, la cancel·lació i el temps esgotat comparteixen la continuació de no-resposta.",
           "data": {
             "response_next": "Continua independentment de la resposta",
@@ -111,10 +105,14 @@
         },
         "reconfigure": {
           "title": "Detalls de la conversa",
-          "description": "Tria el nom i si la conversa està activada.",
+          "description": "Tria el nom, el dispositiu Alexa, el retard i la pregunta, i si la conversa està activada.",
           "data": {
             "name": "Nom de la conversa",
-            "enabled": "Activa la conversa"
+            "enabled": "Activa la conversa",
+            "alexa_entity_id": "Alexa Media Player",
+            "device_id": "Dispositiu Alexa",
+            "delay_seconds": "Retard abans de la pregunta (segons)",
+            "question": "Pregunta"
           }
         }
       },

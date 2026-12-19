@@ -57,7 +57,7 @@ _ALEXA_MEDIA_SPEAKER_GROUP_MODEL_ID = "A3C9PE6TNYLTCH"
 
 
 def _basic_schema(defaults: dict[str, Any]) -> vol.Schema:
-    """Create the first-step schema for the conversation name."""
+    """Create the schema for the conversation name and enabled state."""
     return vol.Schema(
         {
             vol.Required(
@@ -68,6 +68,40 @@ def _basic_schema(defaults: dict[str, Any]) -> vol.Schema:
             ): selector.BooleanSelector(),
         }
     )
+
+
+def _prompt_schema(defaults: dict[str, Any]) -> vol.Schema:
+    """Create the delay and question fields for the first step."""
+    return vol.Schema(
+        {
+            vol.Optional(
+                CONF_DELAY_SECONDS, default=defaults.get(CONF_DELAY_SECONDS, 0)
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0,
+                    step=1,
+                    mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
+            vol.Required(
+                CONF_QUESTION, default=defaults.get(CONF_QUESTION, "")
+            ): selector.TextSelector(
+                selector.TextSelectorConfig(multiline=True)
+            ),
+        }
+    )
+
+
+def _conversation_schema(
+    defaults: dict[str, Any], hass: HomeAssistant
+) -> vol.Schema:
+    """Create the first-step schema for conversation and Alexa settings."""
+    fields = {
+        **_basic_schema(defaults).schema,
+        **_transport_schema(defaults, hass).schema,
+        **_prompt_schema(defaults).schema,
+    }
+    return vol.Schema(fields)
 
 
 def _alexa_media_entity_ids(hass: HomeAssistant) -> list[str]:
@@ -156,8 +190,8 @@ def _transport_schema(
     )
 
 
-def _question_schema(defaults: dict[str, Any]) -> vol.Schema:
-    """Create the trigger, condition, and question schema."""
+def _triggers_schema(defaults: dict[str, Any]) -> vol.Schema:
+    """Create the trigger and condition schema."""
     return vol.Schema(
         {
             vol.Optional(
@@ -166,20 +200,6 @@ def _question_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_CONDITIONS, default=defaults.get(CONF_CONDITIONS, [])
             ): selector.ConditionSelector(),
-            vol.Optional(
-                CONF_DELAY_SECONDS, default=defaults.get(CONF_DELAY_SECONDS, 0)
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=1,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Required(
-                CONF_QUESTION, default=defaults.get(CONF_QUESTION, "")
-            ): selector.TextSelector(
-                selector.TextSelectorConfig(multiline=True)
-            ),
         }
     )
 
@@ -299,13 +319,11 @@ def _validate_transport(
     return errors
 
 
-async def _validate_question(
+async def _validate_triggers(
     hass, user_input: dict[str, Any]
 ) -> dict[str, str]:
-    """Validate the question, its Home Assistant triggers, and conditions."""
+    """Validate Home Assistant triggers and conditions."""
     errors: dict[str, str] = {}
-    if not (user_input.get(CONF_QUESTION) or "").strip():
-        errors[CONF_QUESTION] = "required"
     if user_input.get(CONF_TRIGGERS):
         try:
             await trigger.async_validate_trigger_config(
@@ -321,6 +339,23 @@ async def _validate_question(
         except (HomeAssistantError, vol.Invalid):
             errors[CONF_CONDITIONS] = "invalid_conditions"
     return errors
+
+
+def _validate_prompt(user_input: dict[str, Any]) -> dict[str, str]:
+    """Validate that the conversation question is not empty."""
+    if not (user_input.get(CONF_QUESTION) or "").strip():
+        return {CONF_QUESTION: "required"}
+    return {}
+
+
+async def _validate_question(
+    hass, user_input: dict[str, Any]
+) -> dict[str, str]:
+    """Validate the question, its Home Assistant triggers, and conditions."""
+    return {
+        **_validate_prompt(user_input),
+        **await _validate_triggers(hass, user_input),
+    }
 
 
 async def _validate_actions(
@@ -359,49 +394,24 @@ class _ConversationFlow(config_entries.ConfigSubentryFlow):
 
     _conversation_data: dict[str, Any]
 
-    async def async_step_alexa(
+    async def async_step_triggers(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.SubentryFlowResult:
-        """Configure the selected Alexa transport."""
+        """Configure Home Assistant triggers and conditions."""
         defaults = {**self._conversation_data, **(user_input or {})}
         if user_input is not None:
-            errors = _validate_transport(self.hass, defaults)
+            errors = await _validate_triggers(self.hass, user_input)
             if errors:
                 return self.async_show_form(
-                    step_id="alexa",
-                    data_schema=_transport_schema(defaults, self.hass),
-                    errors=errors,
-                )
-            self._conversation_data.update(user_input)
-            if defaults[CONF_TRANSPORT] == TRANSPORT_ALEXA_MEDIA:
-                self._conversation_data.pop(CONF_DEVICE_ID, None)
-                self._conversation_data.pop(CONF_INVOCATION_NAME, None)
-            else:
-                self._conversation_data.pop(CONF_ALEXA_ENTITY_ID, None)
-            return await self.async_step_question()
-        return self.async_show_form(
-            step_id="alexa",
-            data_schema=_transport_schema(defaults, self.hass),
-        )
-
-    async def async_step_question(
-        self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.SubentryFlowResult:
-        """Configure the Home Assistant trigger and question."""
-        defaults = {**self._conversation_data, **(user_input or {})}
-        if user_input is not None:
-            errors = await _validate_question(self.hass, user_input)
-            if errors:
-                return self.async_show_form(
-                    step_id="question",
-                    data_schema=_question_schema(defaults),
+                    step_id="triggers",
+                    data_schema=_triggers_schema(defaults),
                     errors=errors,
                 )
             self._conversation_data.update(user_input)
             return await self.async_step_actions()
         return self.async_show_form(
-            step_id="question",
-            data_schema=_question_schema(defaults),
+            step_id="triggers",
+            data_schema=_triggers_schema(defaults),
         )
 
     async def async_step_actions(
@@ -657,19 +667,27 @@ class ConversationSubentryFlow(_ConversationFlow):
     ) -> config_entries.SubentryFlowResult:
         """Collect conversation details."""
         if user_input is not None:
-            errors = _validate_basics({**defaults, **user_input})
+            all_data = {**defaults, **user_input}
+            errors = _validate_basics(all_data)
+            errors.update(_validate_transport(self.hass, all_data))
+            errors.update(_validate_prompt(user_input))
             if errors:
                 return self.async_show_form(
                     step_id=step_id,
-                    data_schema=_basic_schema({**defaults, **user_input}),
+                    data_schema=_conversation_schema(all_data, self.hass),
                     errors=errors,
                 )
-            self._conversation_data = {**defaults, **user_input}
+            self._conversation_data = all_data
             self._conversation_data.setdefault(CONF_ENABLED, True)
-            return await self.async_step_alexa()
+            if all_data[CONF_TRANSPORT] == TRANSPORT_ALEXA_MEDIA:
+                self._conversation_data.pop(CONF_DEVICE_ID, None)
+                self._conversation_data.pop(CONF_INVOCATION_NAME, None)
+            else:
+                self._conversation_data.pop(CONF_ALEXA_ENTITY_ID, None)
+            return await self.async_step_triggers()
         return self.async_show_form(
             step_id=step_id,
-            data_schema=_basic_schema(defaults),
+            data_schema=_conversation_schema(defaults, self.hass),
         )
 
     async def _async_save_conversation(self) -> config_entries.SubentryFlowResult:

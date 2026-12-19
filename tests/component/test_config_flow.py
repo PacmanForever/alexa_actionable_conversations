@@ -12,11 +12,12 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.alexa_actionable_conversations.config_flow import (
     _alexa_media_entity_ids,
     _actions_schema,
-    _basic_schema,
+    _conversation_schema,
     _continuations_schema,
     _global_schema,
-    _question_schema,
+    _prompt_schema,
     _transport_schema,
+    _triggers_schema,
     _validate_transport,
 )
 from custom_components.alexa_actionable_conversations.const import (
@@ -141,22 +142,25 @@ def test_actions_schema_contains_only_response_actions() -> None:
     } == set(defaults)
 
 
-def test_question_schema_places_non_negative_delay_after_conditions() -> None:
-    """Make the delay optional, defaulted to zero, and shown after conditions."""
-    schema = _question_schema({})
+def test_prompt_schema_places_non_negative_delay_before_question() -> None:
+    """Make the delay optional, defaulted to zero, and shown before question."""
+    schema = _prompt_schema({})
     defaults = _defaults(schema)
-    assert list(defaults) == [
-        CONF_TRIGGERS,
-        CONF_CONDITIONS,
-        CONF_DELAY_SECONDS,
-        CONF_QUESTION,
-    ]
+    assert list(defaults) == [CONF_DELAY_SECONDS, CONF_QUESTION]
     assert defaults[CONF_DELAY_SECONDS] == 0
     marker = next(
         key for key in schema.schema if key.schema == CONF_DELAY_SECONDS
     )
     assert schema.schema[marker].config["min"] == 0
     assert schema.schema[marker].config["step"] == 1
+
+
+def test_triggers_schema_contains_only_triggers_and_conditions() -> None:
+    """Keep the triggers step limited to its two fields."""
+    assert set(_defaults(_triggers_schema({}))) == {
+        CONF_TRIGGERS,
+        CONF_CONDITIONS,
+    }
 
 
 def test_continuations_schema_contains_only_conversation_links(hass) -> None:
@@ -305,29 +309,48 @@ def _add_available_alexa_services(hass, monkeypatch) -> None:
     )
 
 
-async def _finish_conversation(hass, result, name, question, previous_question=None):
+async def _finish_conversation(
+    hass, result, name, question, previous_question=None, previous_delay=None
+):
     """Complete a conversation creation or reconfiguration flow."""
     manager = hass.config_entries.subentries
+    details = _defaults(result["data_schema"])
+    assert {
+        CONF_NAME,
+        CONF_ENABLED,
+        CONF_DEVICE_ID,
+        CONF_DELAY_SECONDS,
+        CONF_QUESTION,
+    } <= set(details)
+    assert CONF_TRIGGERS not in details
+    assert CONF_CONDITIONS not in details
+    if previous_question is not None:
+        assert details[CONF_DEVICE_ID] == "alexa-device"
+        assert details[CONF_QUESTION] == previous_question
+    if previous_delay is not None:
+        assert details[CONF_DELAY_SECONDS] == previous_delay
     result = await manager.async_configure(
         result["flow_id"],
-        {CONF_NAME: name, CONF_ENABLED: True},
+        {
+            CONF_NAME: name,
+            CONF_ENABLED: True,
+            CONF_DEVICE_ID: "alexa-device",
+            CONF_DELAY_SECONDS: 7 if previous_delay is None else 0,
+            CONF_QUESTION: question,
+        },
     )
-    assert result["step_id"] == "alexa"
+    assert result["step_id"] == "triggers"
+    assert set(_defaults(result["data_schema"])) == {
+        CONF_TRIGGERS,
+        CONF_CONDITIONS,
+    }
     if previous_question is not None:
-        assert _defaults(result["data_schema"])[CONF_DEVICE_ID] == "alexa-device"
-    result = await manager.async_configure(
-        result["flow_id"],
-        {CONF_DEVICE_ID: "alexa-device"},
-    )
-    assert result["step_id"] == "question"
-    if previous_question is not None:
-        assert _defaults(result["data_schema"])[CONF_QUESTION] == previous_question
         assert _defaults(result["data_schema"])[CONF_TRIGGERS] == [
             {"platform": "event", "event_type": "doorbell"}
         ]
     result = await manager.async_configure(
         result["flow_id"],
-        {CONF_TRIGGERS: [{"platform": "event", "event_type": "doorbell"}], CONF_QUESTION: question},
+        {CONF_TRIGGERS: [{"platform": "event", "event_type": "doorbell"}]},
     )
     assert result["step_id"] == "actions"
     if previous_question is not None:
@@ -343,6 +366,73 @@ async def _finish_conversation(hass, result, name, question, previous_question=N
     result = await manager.async_configure(result["flow_id"], {})
     assert result["type"] == "create_entry" or result["type"] == "abort"
     return result
+
+
+@pytest.mark.parametrize(
+    ("transport", "target_field"),
+    [
+        (TRANSPORT_ALEXA_DEVICES, CONF_DEVICE_ID),
+        (TRANSPORT_ALEXA_MEDIA, CONF_ALEXA_ENTITY_ID),
+    ],
+)
+async def test_conversation_first_step_combines_details_and_prompt(
+    hass, monkeypatch, transport, target_field
+) -> None:
+    """Show conversation details, Alexa target, delay and question together."""
+    _add_available_alexa_services(hass, monkeypatch)
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_TRANSPORT: transport})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_CONVERSATION),
+        context={"source": SOURCE_USER},
+    )
+
+    assert result["step_id"] == "user"
+    fields = set(_defaults(result["data_schema"]))
+    assert fields == {
+        CONF_NAME,
+        CONF_ENABLED,
+        target_field,
+        CONF_DELAY_SECONDS,
+        CONF_QUESTION,
+    }
+
+
+async def test_conversation_question_is_required_on_first_step(hass) -> None:
+    """Keep the flow on the combined first step until a question is entered."""
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES}
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    manager = hass.config_entries.subentries
+    result = await manager.async_init(
+        (entry.entry_id, SUBENTRY_TYPE_CONVERSATION),
+        context={"source": SOURCE_USER},
+    )
+
+    result = await manager.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "Door",
+            CONF_ENABLED: True,
+            CONF_DEVICE_ID: "alexa-device",
+            CONF_DELAY_SECONDS: 7,
+            CONF_QUESTION: "  ",
+        },
+    )
+
+    assert result["step_id"] == "user"
+    assert result["errors"] == {CONF_QUESTION: "required"}
+    assert set(_defaults(result["data_schema"])) == {
+        CONF_NAME,
+        CONF_ENABLED,
+        CONF_DEVICE_ID,
+        CONF_DELAY_SECONDS,
+        CONF_QUESTION,
+    }
 
 
 async def test_global_setup_and_optional_skill_id(hass, monkeypatch) -> None:
@@ -605,9 +695,15 @@ async def test_catalan_subentry_translations(hass) -> None:
     prefix = f"component.{DOMAIN}.config_subentries.conversation"
     assert translations[f"{prefix}.initiate_flow.user"] == "Nova conversa"
     assert translations[f"{prefix}.step.reconfigure.title"] == "Detalls de la conversa"
-    assert translations[f"{prefix}.step.question.data.question"] == "Pregunta"
+    assert translations[f"{prefix}.step.triggers.title"] == (
+        "Disparadors i condicions ⚡"
+    )
+    assert translations[f"{prefix}.step.user.data.question"] == "Pregunta"
     assert translations[f"{prefix}.step.continuations.title"] == (
-        "Vinculació de converses"
+        "Vinculació de converses 🔗"
+    )
+    assert translations[f"{prefix}.step.triggers.data.triggers"] == (
+        "Disparadors (opcional per a converses enllaçades)"
     )
     english = await async_get_translations(hass, "en", "config_subentries", {DOMAIN})
     assert english[f"{prefix}.initiate_flow.user"] == "New conversation"
@@ -642,13 +738,23 @@ async def test_all_form_fields_have_translations(hass, language) -> None:
             _global_schema({}, TRANSPORT_ALEXA_MEDIA),
             _global_schema({}, TRANSPORT_ALEXA_DEVICES),
         ],
-        ("config_subentries", "user"): [_basic_schema({})],
-        ("config_subentries", "reconfigure"): [_basic_schema({})],
-        ("config_subentries", "alexa"): [
-            _transport_schema({CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES}, hass),
-            _transport_schema({CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}, hass),
+        ("config_subentries", "user"): [
+            _conversation_schema(
+                {CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES}, hass
+            ),
+            _conversation_schema(
+                {CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}, hass
+            ),
         ],
-        ("config_subentries", "question"): [_question_schema({})],
+        ("config_subentries", "reconfigure"): [
+            _conversation_schema(
+                {CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES}, hass
+            ),
+            _conversation_schema(
+                {CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}, hass
+            ),
+        ],
+        ("config_subentries", "triggers"): [_triggers_schema({})],
         ("config_subentries", "actions"): [_actions_schema({})],
         ("config_subentries", "continuations"): [
             _continuations_schema({}, hass)
@@ -662,7 +768,12 @@ async def test_all_form_fields_have_translations(hass, language) -> None:
         step_data = translations[category]
         if category == "config_subentries":
             step_data = step_data["conversation"]
-        labels = step_data["step"][step]["data"]
+        step_translation = step_data["step"][step]
+        assert loaded[f"{prefix}.step.{step}.title"] == step_translation["title"]
+        assert loaded[f"{prefix}.step.{step}.description"] == step_translation[
+            "description"
+        ]
+        labels = step_translation["data"]
         for schema in step_schemas:
             for field in _defaults(schema):
                 assert labels[field].strip()
@@ -701,14 +812,21 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     )
     assert _defaults(result["data_schema"])[CONF_NAME] == "Door"
     result = await _finish_conversation(
-        hass, result, "Door edited", "New question?", "Question Door?"
+        hass,
+        result,
+        "Door edited",
+        "New question?",
+        "Question Door?",
+        previous_delay=7,
     )
     assert result["type"] == "abort"
     assert result["reason"] == "reconfigure_successful"
     assert door.data[CONF_NAME] == "Door edited"
     assert door.title == "Door edited\u2002\u2002▪️ ⚡ ▪️"
     assert door.data[CONF_QUESTION] == "New question?"
+    assert door.data[CONF_DELAY_SECONDS] == 0
     assert window.data[CONF_QUESTION] == "Question Window?"
+    assert window.data[CONF_DELAY_SECONDS] == 7
     assert entry.data[CONF_INVOCATION_NAME] == "actionable notifications"
     await hass.async_block_till_done()
     await hass.config_entries.async_unload(entry.entry_id)

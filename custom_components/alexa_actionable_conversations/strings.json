@@ -59,28 +59,22 @@
       "step": {
         "user": {
           "title": "Conversation details",
-          "description": "Choose a name and whether the conversation is enabled.",
+          "description": "Choose a name, Alexa device, delay, and question, and whether the conversation is enabled.",
           "data": {
             "name": "Conversation name",
-            "enabled": "Enable conversation"
-          }
-        },
-        "alexa": {
-          "title": "Alexa settings",
-          "description": "Enter the settings for the selected Alexa launch integration.",
-          "data": {
+            "enabled": "Enable conversation",
             "alexa_entity_id": "Alexa Media Player",
-            "device_id": "Alexa device"
-          }
-        },
-        "question": {
-          "title": "Trigger and question",
-          "description": "Choose when the conversation should start, optional conditions, and what Alexa should ask. Leave the trigger empty for a conversation started only by another conversation.",
-          "data": {
-            "triggers": "Trigger (optional for linked conversations)",
-            "conditions": "Conditions (optional)",
+            "device_id": "Alexa device",
             "delay_seconds": "Delay before question (seconds)",
             "question": "Question"
+          }
+        },
+        "triggers": {
+          "title": "Triggers and conditions ⚡",
+          "description": "Choose when the conversation should start and any optional conditions. Leave triggers empty for a conversation started only by another conversation.",
+          "data": {
+            "triggers": "Trigger (optional for linked conversations)",
+            "conditions": "Conditions (optional)"
           },
           "data_description": {
             "conditions": "The conversation starts only when all conditions are true."
@@ -111,10 +105,14 @@
         },
         "reconfigure": {
           "title": "Conversation details",
-          "description": "Choose a name and whether the conversation is enabled.",
+          "description": "Choose a name, Alexa device, delay, and question, and whether the conversation is enabled.",
           "data": {
             "name": "Conversation name",
-            "enabled": "Enable conversation"
+            "enabled": "Enable conversation",
+            "alexa_entity_id": "Alexa Media Player",
+            "device_id": "Alexa device",
+            "delay_seconds": "Delay before question (seconds)",
+            "question": "Question"
           }
         }
       },

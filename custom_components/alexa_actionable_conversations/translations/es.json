@@ -59,28 +59,22 @@
       "step": {
         "user": {
           "title": "Detalles de la conversación",
-          "description": "Elige el nombre y si la conversación está activada.",
+          "description": "Elige el nombre, el dispositivo Alexa, el retardo y la pregunta, y si la conversación está activada.",
           "data": {
             "name": "Nombre de la conversación",
-            "enabled": "Activar conversación"
-          }
-        },
-        "alexa": {
-          "title": "Configuración de Alexa",
-          "description": "Introduce los datos de la integración de Alexa seleccionada.",
-          "data": {
+            "enabled": "Activar conversación",
             "alexa_entity_id": "Alexa Media Player",
-            "device_id": "Dispositivo Alexa"
-          }
-        },
-        "question": {
-          "title": "Disparador y pregunta",
-          "description": "Elige cuándo se iniciará la conversación, las condiciones opcionales y qué preguntará Alexa. Deja el disparador vacío si solo se inicia desde otra conversación.",
-          "data": {
-            "triggers": "Disparador (opcional para conversaciones enlazadas)",
-            "conditions": "Condiciones (opcional)",
+            "device_id": "Dispositivo Alexa",
             "delay_seconds": "Retardo antes de la pregunta (segundos)",
             "question": "Pregunta"
+          }
+        },
+        "triggers": {
+          "title": "Disparadores y condiciones ⚡",
+          "description": "Elige cuándo se iniciará la conversación y las condiciones opcionales. Deja los disparadores vacíos si solo se inicia desde otra conversación.",
+          "data": {
+            "triggers": "Disparadores (opcional para conversaciones enlazadas)",
+            "conditions": "Condiciones (opcional)"
           },
           "data_description": {
             "conditions": "La conversación solo se inicia si se cumplen todas las condiciones."
@@ -111,10 +105,14 @@
         },
         "reconfigure": {
           "title": "Detalles de la conversación",
-          "description": "Elige el nombre y si la conversación está activada.",
+          "description": "Elige el nombre, el dispositivo Alexa, el retardo y la pregunta, y si la conversación está activada.",
           "data": {
             "name": "Nombre de la conversación",
-            "enabled": "Activar conversación"
+            "enabled": "Activar conversación",
+            "alexa_entity_id": "Alexa Media Player",
+            "device_id": "Dispositivo Alexa",
+            "delay_seconds": "Retardo antes de la pregunta (segundos)",
+            "question": "Pregunta"
           }
         }
       },
