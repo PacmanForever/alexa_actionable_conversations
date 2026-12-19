@@ -58,7 +58,7 @@
       },
       "step": {
         "user": {
-          "title": "Detalles de la conversación",
+          "title": "Configuración de la conversación",
           "data": {
             "name": "Nombre de la conversación",
             "enabled": "Activar conversación",
@@ -69,7 +69,7 @@
           }
         },
         "triggers": {
-          "title": "Disparadores y condiciones ⚡",
+          "title": "Disparadores y condiciones \u2002\u2002⚡",
           "description": "Elige cuándo se iniciará la conversación y las condiciones opcionales. Deja los disparadores vacíos si solo se inicia desde otra conversación.",
           "data": {
             "triggers": "Disparadores (opcional para conversaciones enlazadas)",
@@ -93,7 +93,7 @@
           }
         },
         "continuations": {
-          "title": "Vinculación de conversaciones 🔗",
+          "title": "Enlace de conversaciones \u2002\u2002🔗",
           "description": "Elige una conversación siguiente común para las respuestas sí/no y, si hace falta, otra para sí o no. La falta de respuesta, la cancelación y el tiempo agotado usan la continuación de falta de respuesta.",
           "data": {
             "response_next": "Continuar independientemente de la respuesta",
@@ -105,14 +105,14 @@
         "reconfigure": {
           "title": "Elige qué parte de la conversación quieres editar",
           "menu_options": {
-            "details": "Detalles de la conversación",
-            "triggers": "Disparadores y condiciones ⚡",
+            "details": "Configuración de la conversación",
+            "triggers": "Disparadores y condiciones \u2002\u2002⚡",
             "actions": "Acciones de respuesta",
-            "continuations": "Vinculación de conversaciones 🔗"
+            "continuations": "Enlace de conversaciones \u2002\u2002🔗"
           }
         },
         "details": {
-          "title": "Detalles de la conversación",
+          "title": "Configuración de la conversación",
           "data": {
             "name": "Nombre de la conversación",
             "enabled": "Activar conversación",

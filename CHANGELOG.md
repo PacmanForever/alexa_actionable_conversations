@@ -1,5 +1,9 @@
 # Alexa Actionable Conversations changelog
 
+## 0.10.1
+
+- Clarify conversation settings and linking labels, with consistent spacing around icons.
+
 ## 0.10.0
 
 - Edit an individual conversation settings section without stepping through the other sections.

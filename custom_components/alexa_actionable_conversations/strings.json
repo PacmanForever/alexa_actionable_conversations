@@ -58,7 +58,7 @@
       },
       "step": {
         "user": {
-          "title": "Conversation details",
+          "title": "Conversation settings",
           "data": {
             "name": "Conversation name",
             "enabled": "Enable conversation",
@@ -69,7 +69,7 @@
           }
         },
         "triggers": {
-          "title": "Triggers and conditions ⚡",
+          "title": "Triggers and conditions \u2002\u2002⚡",
           "description": "Choose when the conversation should start and any optional conditions. Leave triggers empty for a conversation started only by another conversation.",
           "data": {
             "triggers": "Trigger (optional for linked conversations)",
@@ -93,7 +93,7 @@
           }
         },
         "continuations": {
-          "title": "Conversation links 🔗",
+          "title": "Conversation links \u2002\u2002🔗",
           "description": "Choose a shared next conversation for yes/no answers, then override it for yes or no if needed. No response, cancellation, and timeout use the separate no-response continuation.",
           "data": {
             "response_next": "Continue regardless of the answer",
@@ -105,14 +105,14 @@
         "reconfigure": {
           "title": "Choose a section to edit",
           "menu_options": {
-            "details": "Conversation details",
-            "triggers": "Triggers and conditions ⚡",
+            "details": "Conversation settings",
+            "triggers": "Triggers and conditions \u2002\u2002⚡",
             "actions": "Response actions",
-            "continuations": "Conversation links 🔗"
+            "continuations": "Conversation links \u2002\u2002🔗"
           }
         },
         "details": {
-          "title": "Conversation details",
+          "title": "Conversation settings",
           "data": {
             "name": "Conversation name",
             "enabled": "Enable conversation",

@@ -58,7 +58,7 @@
       },
       "step": {
         "user": {
-          "title": "Detalls de la conversa",
+          "title": "Paràmetres de la conversa",
           "data": {
             "name": "Nom de la conversa",
             "enabled": "Activa la conversa",
@@ -69,7 +69,7 @@
           }
         },
         "triggers": {
-          "title": "Disparadors i condicions ⚡",
+          "title": "Disparadors i condicions \u2002\u2002⚡",
           "description": "Tria quan s’iniciarà la conversa i les condicions opcionals. Deixa els disparadors buits si només s’inicia des d’una altra conversa.",
           "data": {
             "triggers": "Disparadors (opcional per a converses enllaçades)",
@@ -93,7 +93,7 @@
           }
         },
         "continuations": {
-          "title": "Vinculació de converses 🔗",
+          "title": "Enllaçament de converses \u2002\u2002🔗",
           "description": "Tria una conversa següent comuna per a les respostes sí/no i, si cal, una de diferent per al sí o el no. La no-resposta, la cancel·lació i el temps esgotat comparteixen la continuació de no-resposta.",
           "data": {
             "response_next": "Continua independentment de la resposta",
@@ -105,14 +105,14 @@
         "reconfigure": {
           "title": "Tria quina part de la conversa vols editar",
           "menu_options": {
-            "details": "Detalls de la conversa",
-            "triggers": "Disparadors i condicions ⚡",
+            "details": "Paràmetres de la conversa",
+            "triggers": "Disparadors i condicions \u2002\u2002⚡",
             "actions": "Accions de resposta",
-            "continuations": "Vinculació de converses 🔗"
+            "continuations": "Enllaçament de converses \u2002\u2002🔗"
           }
         },
         "details": {
-          "title": "Detalls de la conversa",
+          "title": "Paràmetres de la conversa",
           "data": {
             "name": "Nom de la conversa",
             "enabled": "Activa la conversa",

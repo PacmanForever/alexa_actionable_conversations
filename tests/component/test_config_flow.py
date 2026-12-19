@@ -701,24 +701,54 @@ async def test_catalan_subentry_translations(hass) -> None:
         "Tria quina part de la conversa vols editar"
     )
     assert translations[f"{prefix}.step.reconfigure.menu_options.triggers"] == (
-        "Disparadors i condicions ⚡"
+        "Disparadors i condicions \u2002\u2002⚡"
     )
     assert translations[f"{prefix}.step.reconfigure.menu_options.continuations"] == (
-        "Vinculació de converses 🔗"
+        "Enllaçament de converses \u2002\u2002🔗"
     )
-    assert translations[f"{prefix}.step.details.title"] == "Detalls de la conversa"
     assert translations[f"{prefix}.step.triggers.title"] == (
-        "Disparadors i condicions ⚡"
+        "Disparadors i condicions \u2002\u2002⚡"
     )
     assert translations[f"{prefix}.step.user.data.question"] == "Pregunta"
     assert translations[f"{prefix}.step.continuations.title"] == (
-        "Vinculació de converses 🔗"
+        "Enllaçament de converses \u2002\u2002🔗"
     )
     assert translations[f"{prefix}.step.triggers.data.triggers"] == (
         "Disparadors (opcional per a converses enllaçades)"
     )
     english = await async_get_translations(hass, "en", "config_subentries", {DOMAIN})
     assert english[f"{prefix}.initiate_flow.user"] == "New conversation"
+
+
+async def test_spanish_continuation_translations(hass) -> None:
+    """Expose the Spanish continuation label in the flow and reconfigure menu."""
+    translations = await async_get_translations(
+        hass, "es", "config_subentries", {DOMAIN}
+    )
+    prefix = f"component.{DOMAIN}.config_subentries.conversation"
+    expected = "Enlace de conversaciones \u2002\u2002🔗"
+    assert translations[f"{prefix}.step.reconfigure.menu_options.continuations"] == (
+        expected
+    )
+    assert translations[f"{prefix}.step.continuations.title"] == expected
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("ca", "Paràmetres de la conversa"),
+        ("en", "Conversation settings"),
+        ("es", "Configuración de la conversación"),
+    ],
+)
+async def test_conversation_settings_translations(hass, language, expected) -> None:
+    """Expose the translated conversation settings section labels."""
+    translations = await async_get_translations(
+        hass, language, "config_subentries", {DOMAIN}
+    )
+    prefix = f"component.{DOMAIN}.config_subentries.conversation"
+    assert translations[f"{prefix}.step.reconfigure.menu_options.details"] == expected
+    assert translations[f"{prefix}.step.details.title"] == expected
 
 
 @pytest.mark.parametrize("language", ["ca", "es", "en"])
