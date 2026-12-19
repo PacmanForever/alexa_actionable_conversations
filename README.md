@@ -71,7 +71,7 @@ Add more conversations from the integration page. Each can be edited, disabled, 
 
 ### Screenshots
 
-These are captures of the real Home Assistant interface, not mockups. The original configuration screens were captured on Home Assistant 2026.12.2; the updated method picker and new multi-conversation screens were captured on 2026.10.4. The Alexa Media Player path uses a local synthetic Echo and a placeholder skill ID. No Alexa account, Alexa Actionable Notifications service, or physical device is connected. The sample conversations have no triggers, response actions, or continuations, and were never launched.
+These are captures of the real Home Assistant interface, not mockups. The status icons in the multi-conversation image are illustrative overlays showing configured feature combinations; the sample conversations themselves have no triggers, response actions, or continuations, and were never launched. The original configuration screens were captured on Home Assistant 2026.12.2; the updated method picker and new multi-conversation screens were captured on 2026.10.4. The Alexa Media Player path uses a local synthetic Echo and a placeholder skill ID. No Alexa account, Alexa Actionable Notifications service, or physical device is connected.
 
 **Choose an Alexa launch method**
 
@@ -79,7 +79,7 @@ These are captures of the real Home Assistant interface, not mockups. The origin
 
 **Multiple configured conversations**
 
-![The integration page with four configured conversations in the Alexa Media Player group.](docs/images/alexa-conversations-multiple.png)
+![The integration page with four conversations and illustrative trigger, action, and link status icons.](docs/images/alexa-conversations-multiple.png)
 
 **Configure shared Alexa settings**
 
@@ -105,7 +105,7 @@ These are captures of the real Home Assistant interface, not mockups. The origin
 
 ![The continuation selector listing End conversation and four conversations alphabetically without the integration-type suffix.](docs/images/alexa-conversation-options-sorted.png)
 
-Conversation titles end with three fixed icon positions, in this order: `🔗` means another conversation links to this one, otherwise `▪️`; `⚡` means it has a trigger, otherwise `▪️`; and `🔗` means it links to a next conversation, otherwise `▪️`. For example, `Doorbell 🔗 ⚡ 🔗` is triggered, is linked from another conversation, and continues to another conversation.
+Conversation titles end with four fixed icon positions, in this order: `🔗` means another conversation links to this one, otherwise `▪️`; `⚡` means it has a trigger, otherwise `▪️`; `🚀` means it has response actions, otherwise `▪️`; and `🔗` means it links to a next conversation, otherwise `▪️`. For example, `Doorbell 🔗 ⚡ 🚀 🔗` has response actions, is triggered, is linked from another conversation, and continues to another conversation.
 
 Configurations from version 0.3.0 and earlier are not migrated. Remove the old beta integration and add it again to set up the groups and conversations.
 
