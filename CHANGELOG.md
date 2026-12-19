@@ -1,5 +1,9 @@
 # Alexa Actionable Conversations changelog
 
+## 0.9.1
+
+- Improve spacing between conversation names and status indicators.
+
 ## 0.9.0
 
 - Add a shared action for yes/no answers, running before the answer-specific action.

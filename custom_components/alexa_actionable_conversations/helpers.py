@@ -50,6 +50,7 @@ def conversation_display_title(
     has_incoming_continuation: bool = False,
 ) -> str:
     """Show fixed indicators for incoming links, triggers, and outgoing links."""
+    name = name.replace("\u2002\u2002", "")
     incoming = "🔗" if has_incoming_continuation else "▪️"
     trigger = "⚡" if data.get(CONF_TRIGGERS) else "▪️"
     outgoing = (
@@ -65,7 +66,7 @@ def conversation_display_title(
         )
         else "▪️"
     )
-    return f"{name}  {incoming} {trigger} {outgoing}"
+    return f"{name}\u2002\u2002{incoming} {trigger} {outgoing}"
 
 
 def build_notification_state(
