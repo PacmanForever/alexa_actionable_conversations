@@ -51,7 +51,10 @@ from custom_components.alexa_actionable_conversations.const import (
 )
 from custom_components.alexa_actionable_conversations.helpers import (
     conversation_display_title,
+    conversation_ref,
 )
+
+
 async def test_alexa_media_selector_excludes_speaker_groups(hass) -> None:
     """Hide idle and active Alexa speaker groups while allowing individual Echos."""
     amp_entry = MockConfigEntry(domain="alexa_media")
@@ -694,7 +697,16 @@ async def test_catalan_subentry_translations(hass) -> None:
     )
     prefix = f"component.{DOMAIN}.config_subentries.conversation"
     assert translations[f"{prefix}.initiate_flow.user"] == "Nova conversa"
-    assert translations[f"{prefix}.step.reconfigure.title"] == "Detalls de la conversa"
+    assert translations[f"{prefix}.step.reconfigure.title"] == (
+        "Tria quina part de la conversa vols editar"
+    )
+    assert translations[f"{prefix}.step.reconfigure.menu_options.triggers"] == (
+        "Disparadors i condicions ⚡"
+    )
+    assert translations[f"{prefix}.step.reconfigure.menu_options.continuations"] == (
+        "Vinculació de converses 🔗"
+    )
+    assert translations[f"{prefix}.step.details.title"] == "Detalls de la conversa"
     assert translations[f"{prefix}.step.triggers.title"] == (
         "Disparadors i condicions ⚡"
     )
@@ -746,7 +758,7 @@ async def test_all_form_fields_have_translations(hass, language) -> None:
                 {CONF_TRANSPORT: TRANSPORT_ALEXA_MEDIA}, hass
             ),
         ],
-        ("config_subentries", "reconfigure"): [
+        ("config_subentries", "details"): [
             _conversation_schema(
                 {CONF_TRANSPORT: TRANSPORT_ALEXA_DEVICES}, hass
             ),
@@ -770,6 +782,16 @@ async def test_all_form_fields_have_translations(hass, language) -> None:
             step_data = step_data["conversation"]
         step_translation = step_data["step"][step]
         assert loaded[f"{prefix}.step.{step}.title"] == step_translation["title"]
+        if category == "config_subentries" and step == "details":
+            menu_options = step_data["step"]["reconfigure"]["menu_options"]
+            for option, label in menu_options.items():
+                assert label == step_data["step"][option]["title"]
+                assert (
+                    loaded[
+                        f"{prefix}.step.reconfigure.menu_options.{option}"
+                    ]
+                    == label
+                )
         description_key = f"{prefix}.step.{step}.description"
         if "description" in step_translation:
             assert loaded[description_key] == step_translation["description"]
@@ -812,14 +834,27 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
         (entry.entry_id, SUBENTRY_TYPE_CONVERSATION),
         context={"source": SOURCE_RECONFIGURE, "subentry_id": door.subentry_id},
     )
+    assert result["type"] == "menu"
+    assert set(result["menu_options"]) == {
+        "details",
+        "triggers",
+        "actions",
+        "continuations",
+    }
+    result = await manager.async_configure(
+        result["flow_id"], {"next_step_id": "details"}
+    )
+    assert result["step_id"] == "details"
     assert _defaults(result["data_schema"])[CONF_NAME] == "Door"
-    result = await _finish_conversation(
-        hass,
-        result,
-        "Door edited",
-        "New question?",
-        "Question Door?",
-        previous_delay=7,
+    result = await manager.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "Door edited",
+            CONF_ENABLED: True,
+            CONF_DEVICE_ID: "alexa-device",
+            CONF_DELAY_SECONDS: 0,
+            CONF_QUESTION: "New question?",
+        },
     )
     assert result["type"] == "abort"
     assert result["reason"] == "reconfigure_successful"
@@ -827,6 +862,57 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     assert door.title == "Door edited\u2002\u2002▪️ ⚡ ▪️"
     assert door.data[CONF_QUESTION] == "New question?"
     assert door.data[CONF_DELAY_SECONDS] == 0
+
+    for section, section_data in (
+        (
+            "triggers",
+            {CONF_TRIGGERS: [{"platform": "event", "event_type": "window_opened"}]},
+        ),
+        (
+            "actions",
+            {
+                CONF_YES_ACTIONS: [
+                    {
+                        "action": "homeassistant.turn_on",
+                        "target": {"entity_id": "light.test"},
+                    }
+                ]
+            },
+        ),
+        (
+            "continuations",
+            {
+                CONF_RESPONSE_NEXT: conversation_ref(
+                    entry.entry_id, window.subentry_id
+                )
+            },
+        ),
+    ):
+        result = await manager.async_init(
+            (entry.entry_id, SUBENTRY_TYPE_CONVERSATION),
+            context={"source": SOURCE_RECONFIGURE, "subentry_id": door.subentry_id},
+        )
+        result = await manager.async_configure(
+            result["flow_id"], {"next_step_id": section}
+        )
+        assert result["step_id"] == section
+        result = await manager.async_configure(result["flow_id"], section_data)
+        assert result["type"] == "abort"
+        assert result["reason"] == "reconfigure_successful"
+        assert door.data[CONF_NAME] == "Door edited"
+        assert door.data[CONF_QUESTION] == "New question?"
+    assert door.data[CONF_TRIGGERS] == [
+        {"platform": "event", "event_type": "window_opened"}
+    ]
+    assert door.data[CONF_YES_ACTIONS] == [
+        {
+            "action": "homeassistant.turn_on",
+            "target": {"entity_id": "light.test"},
+        }
+    ]
+    assert door.data[CONF_RESPONSE_NEXT] == conversation_ref(
+        entry.entry_id, window.subentry_id
+    )
     assert window.data[CONF_QUESTION] == "Question Window?"
     assert window.data[CONF_DELAY_SECONDS] == 7
     assert entry.data[CONF_INVOCATION_NAME] == "actionable notifications"

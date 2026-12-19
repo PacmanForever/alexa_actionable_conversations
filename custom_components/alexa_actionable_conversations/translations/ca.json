@@ -103,6 +103,15 @@
           }
         },
         "reconfigure": {
+          "title": "Tria quina part de la conversa vols editar",
+          "menu_options": {
+            "details": "Detalls de la conversa",
+            "triggers": "Disparadors i condicions ⚡",
+            "actions": "Accions de resposta",
+            "continuations": "Vinculació de converses 🔗"
+          }
+        },
+        "details": {
           "title": "Detalls de la conversa",
           "data": {
             "name": "Nom de la conversa",

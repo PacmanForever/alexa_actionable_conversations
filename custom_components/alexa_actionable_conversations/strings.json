@@ -93,7 +93,7 @@
           }
         },
         "continuations": {
-          "title": "Conversation links",
+          "title": "Conversation links 🔗",
           "description": "Choose a shared next conversation for yes/no answers, then override it for yes or no if needed. No response, cancellation, and timeout use the separate no-response continuation.",
           "data": {
             "response_next": "Continue regardless of the answer",
@@ -103,6 +103,15 @@
           }
         },
         "reconfigure": {
+          "title": "Choose a section to edit",
+          "menu_options": {
+            "details": "Conversation details",
+            "triggers": "Triggers and conditions ⚡",
+            "actions": "Response actions",
+            "continuations": "Conversation links 🔗"
+          }
+        },
+        "details": {
           "title": "Conversation details",
           "data": {
             "name": "Conversation name",

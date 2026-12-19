@@ -93,7 +93,7 @@
           }
         },
         "continuations": {
-          "title": "Vinculación de conversaciones",
+          "title": "Vinculación de conversaciones 🔗",
           "description": "Elige una conversación siguiente común para las respuestas sí/no y, si hace falta, otra para sí o no. La falta de respuesta, la cancelación y el tiempo agotado usan la continuación de falta de respuesta.",
           "data": {
             "response_next": "Continuar independientemente de la respuesta",
@@ -103,6 +103,15 @@
           }
         },
         "reconfigure": {
+          "title": "Elige qué parte de la conversación quieres editar",
+          "menu_options": {
+            "details": "Detalles de la conversación",
+            "triggers": "Disparadores y condiciones ⚡",
+            "actions": "Acciones de respuesta",
+            "continuations": "Vinculación de conversaciones 🔗"
+          }
+        },
+        "details": {
           "title": "Detalles de la conversación",
           "data": {
             "name": "Nombre de la conversación",

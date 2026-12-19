@@ -1,5 +1,9 @@
 # Alexa Actionable Conversations changelog
 
+## 0.10.0
+
+- Edit an individual conversation settings section without stepping through the other sections.
+
 ## 0.9.2
 
 - Combine conversation details, Alexa target, delay, and question in the first setup step, with triggers and conditions in the next step.

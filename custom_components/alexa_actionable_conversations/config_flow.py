@@ -408,6 +408,8 @@ class _ConversationFlow(config_entries.ConfigSubentryFlow):
                     errors=errors,
                 )
             self._conversation_data.update(user_input)
+            if self.source == config_entries.SOURCE_RECONFIGURE:
+                return await self._async_save_conversation()
             return await self.async_step_actions()
         return self.async_show_form(
             step_id="triggers",
@@ -428,6 +430,8 @@ class _ConversationFlow(config_entries.ConfigSubentryFlow):
                     errors=errors,
                 )
             self._conversation_data.update(user_input)
+            if self.source == config_entries.SOURCE_RECONFIGURE:
+                return await self._async_save_conversation()
             return await self.async_step_continuations()
         return self.async_show_form(
             step_id="actions",
@@ -650,14 +654,25 @@ class ConversationSubentryFlow(_ConversationFlow):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.SubentryFlowResult:
-        """Edit a conversation."""
+        """Choose which part of the conversation to edit."""
         subentry = self._get_reconfigure_subentry()
-        defaults = {
+        self._conversation_data = {
             **subentry.data,
             CONF_NAME: subentry.data.get(CONF_NAME, subentry.title),
             CONF_TRANSPORT: self._get_entry().data[CONF_TRANSPORT],
         }
-        return await self._async_basic_step("reconfigure", defaults, user_input)
+        return self.async_show_menu(
+            step_id="reconfigure",
+            menu_options=["details", "triggers", "actions", "continuations"],
+        )
+
+    async def async_step_details(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        """Edit the conversation details."""
+        return await self._async_basic_step(
+            "details", self._conversation_data, user_input
+        )
 
     async def _async_basic_step(
         self,
@@ -684,6 +699,8 @@ class ConversationSubentryFlow(_ConversationFlow):
                 self._conversation_data.pop(CONF_INVOCATION_NAME, None)
             else:
                 self._conversation_data.pop(CONF_ALEXA_ENTITY_ID, None)
+            if self.source == config_entries.SOURCE_RECONFIGURE:
+                return await self._async_save_conversation()
             return await self.async_step_triggers()
         return self.async_show_form(
             step_id=step_id,
