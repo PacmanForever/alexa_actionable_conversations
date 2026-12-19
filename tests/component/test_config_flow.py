@@ -227,12 +227,23 @@ def test_continuation_options_are_sorted_alphabetically(hass) -> None:
 @pytest.mark.parametrize(
     ("data", "expected"),
     [
-        ({}, "Entry\u2002\u2002▪️ ▪️ ▪️"),
-        ({CONF_TRIGGERS: [{"platform": "event"}]}, "Entry\u2002\u2002▪️ ⚡ ▪️"),
-        ({CONF_RESPONSE_NEXT: "entry/next"}, "Entry\u2002\u2002▪️ ▪️ 🔗"),
+        ({}, "Entry\u2002\u2002▪️ ▪️ ▪️ ▪️"),
         (
-            {CONF_TRIGGERS: [{"platform": "event"}], CONF_YES_NEXT: "entry/next"},
-            "Entry\u2002\u2002▪️ ⚡ 🔗",
+            {CONF_TRIGGERS: [{"platform": "event"}]},
+            "Entry\u2002\u2002▪️ ⚡ ▪️ ▪️",
+        ),
+        ({CONF_RESPONSE_NEXT: "entry/next"}, "Entry\u2002\u2002▪️ ▪️ ▪️ 🔗"),
+        (
+            {CONF_YES_ACTIONS: [{"service": "light.turn_on"}]},
+            "Entry\u2002\u2002▪️ ▪️ 🚀 ▪️",
+        ),
+        (
+            {
+                CONF_TRIGGERS: [{"platform": "event"}],
+                CONF_YES_ACTIONS: [{"service": "light.turn_on"}],
+                CONF_YES_NEXT: "entry/next",
+            },
+            "Entry\u2002\u2002▪️ ⚡ 🚀 🔗",
         ),
     ],
 )
@@ -247,13 +258,13 @@ def test_conversation_display_title_shows_incoming_continuation() -> None:
         "Entry",
         {CONF_TRIGGERS: [{"platform": "event"}]},
         has_incoming_continuation=True,
-    ) == "Entry\u2002\u2002🔗 ⚡ ▪️"
+    ) == "Entry\u2002\u2002🔗 ⚡ ▪️ ▪️"
 
 
 def test_conversation_display_title_replaces_existing_spacing_marker() -> None:
     """Keep the title to a single pair of Unicode spacing characters."""
     assert conversation_display_title("Entry\u2002\u2002", {}) == (
-        "Entry\u2002\u2002▪️ ▪️ ▪️"
+        "Entry\u2002\u2002▪️ ▪️ ▪️ ▪️"
     )
 
 
@@ -858,8 +869,8 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     window = next(
         item for item in entry.subentries.values() if item.data[CONF_NAME] == "Window"
     )
-    assert door.title == "Door\u2002\u2002▪️ ⚡ ▪️"
-    assert window.title == "Window\u2002\u2002▪️ ⚡ ▪️"
+    assert door.title == "Door\u2002\u2002▪️ ⚡ ▪️ ▪️"
+    assert window.title == "Window\u2002\u2002▪️ ⚡ ▪️ ▪️"
     result = await manager.async_init(
         (entry.entry_id, SUBENTRY_TYPE_CONVERSATION),
         context={"source": SOURCE_RECONFIGURE, "subentry_id": door.subentry_id},
@@ -889,7 +900,7 @@ async def test_multiple_conversations_and_reconfiguration(hass) -> None:
     assert result["type"] == "abort"
     assert result["reason"] == "reconfigure_successful"
     assert door.data[CONF_NAME] == "Door edited"
-    assert door.title == "Door edited\u2002\u2002▪️ ⚡ ▪️"
+    assert door.title == "Door edited\u2002\u2002▪️ ⚡ ▪️ ▪️"
     assert door.data[CONF_QUESTION] == "New question?"
     assert door.data[CONF_DELAY_SECONDS] == 0
 

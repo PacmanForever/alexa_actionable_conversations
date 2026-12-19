@@ -7,10 +7,15 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    CONF_ANY_ACTIONS,
     CONF_NONE_NEXT,
+    CONF_NONE_ACTIONS,
     CONF_NO_NEXT,
+    CONF_NO_ACTIONS,
+    CONF_RESPONSE_ACTIONS,
     CONF_RESPONSE_NEXT,
     CONF_TRIGGERS,
+    CONF_YES_ACTIONS,
     CONF_YES_NEXT,
     DOMAIN,
     MAX_STATE_LENGTH,
@@ -49,10 +54,24 @@ def conversation_display_title(
     *,
     has_incoming_continuation: bool = False,
 ) -> str:
-    """Show fixed indicators for incoming links, triggers, and outgoing links."""
+    """Show fixed indicators for incoming links, triggers, actions, and outgoing links."""
     name = name.replace("\u2002\u2002", "")
     incoming = "🔗" if has_incoming_continuation else "▪️"
     trigger = "⚡" if data.get(CONF_TRIGGERS) else "▪️"
+    action = (
+        "🚀"
+        if any(
+            data.get(key)
+            for key in (
+                CONF_ANY_ACTIONS,
+                CONF_YES_ACTIONS,
+                CONF_NO_ACTIONS,
+                CONF_RESPONSE_ACTIONS,
+                CONF_NONE_ACTIONS,
+            )
+        )
+        else "▪️"
+    )
     outgoing = (
         "🔗"
         if any(
@@ -66,7 +85,7 @@ def conversation_display_title(
         )
         else "▪️"
     )
-    return f"{name}\u2002\u2002{incoming} {trigger} {outgoing}"
+    return f"{name}\u2002\u2002{incoming} {trigger} {action} {outgoing}"
 
 
 def build_notification_state(

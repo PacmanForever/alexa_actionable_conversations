@@ -1,5 +1,9 @@
 # Alexa Actionable Conversations changelog
 
+## 0.10.2
+
+- Show a rocket indicator for configured response actions in conversation titles and menus.
+
 ## 0.10.1
 
 - Clarify conversation settings and linking labels, with consistent spacing around icons.

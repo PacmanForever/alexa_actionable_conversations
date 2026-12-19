@@ -80,7 +80,7 @@
           }
         },
         "actions": {
-          "title": "Accions de resposta",
+          "title": "Accions de resposta \u2002\u2002🚀",
           "description": "Tria les accions de Home Assistant que s’executaran per a cada resposta.",
           "data": {
             "any_actions": "Acció independentment de la resposta",
@@ -107,7 +107,7 @@
           "menu_options": {
             "details": "Paràmetres de la conversa",
             "triggers": "Disparadors i condicions \u2002\u2002⚡",
-            "actions": "Accions de resposta",
+            "actions": "Accions de resposta \u2002\u2002🚀",
             "continuations": "Enllaçament de converses \u2002\u2002🔗"
           }
         },

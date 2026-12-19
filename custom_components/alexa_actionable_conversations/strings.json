@@ -80,7 +80,7 @@
           }
         },
         "actions": {
-          "title": "Response actions",
+          "title": "Response actions \u2002\u2002🚀",
           "description": "Choose the Home Assistant actions to run for each response.",
           "data": {
             "any_actions": "Action regardless of the answer",
@@ -107,7 +107,7 @@
           "menu_options": {
             "details": "Conversation settings",
             "triggers": "Triggers and conditions \u2002\u2002⚡",
-            "actions": "Response actions",
+            "actions": "Response actions \u2002\u2002🚀",
             "continuations": "Conversation links \u2002\u2002🔗"
           }
         },

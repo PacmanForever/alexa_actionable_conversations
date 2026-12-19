@@ -80,7 +80,7 @@
           }
         },
         "actions": {
-          "title": "Acciones de respuesta",
+          "title": "Acciones de respuesta \u2002\u2002🚀",
           "description": "Elige las acciones de Home Assistant que se ejecutarán para cada respuesta.",
           "data": {
             "any_actions": "Acción independientemente de la respuesta",
@@ -107,7 +107,7 @@
           "menu_options": {
             "details": "Configuración de la conversación",
             "triggers": "Disparadores y condiciones \u2002\u2002⚡",
-            "actions": "Acciones de respuesta",
+            "actions": "Acciones de respuesta \u2002\u2002🚀",
             "continuations": "Enlace de conversaciones \u2002\u2002🔗"
           }
         },
