@@ -1,5 +1,10 @@
 # Alexa Actionable Conversations changelog
 
+## 0.11.0
+
+- **Breaking:** require the `input_text.alexa_actionable_notification` helper and write every question through `input_text.set_value`. Show a notification instead of launching Alexa when the helper is missing, unavailable, or rejects the question.
+- Fix the response timeout never firing, which left later conversations queued until a restart.
+
 ## 0.10.2
 
 - Show a rocket indicator for configured response actions in conversation titles and menus.

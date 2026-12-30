@@ -2,12 +2,18 @@
 
 import asyncio
 import json
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.util import dt as dt_util
+import pytest
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.alexa_actionable_conversations.const import (
     CONF_DEVICE_ID,
@@ -49,12 +55,15 @@ from custom_components.alexa_actionable_conversations.const import (
     RESPONSE_NO,
     RESPONSE_SELECT,
     RESPONSE_STRING,
+    RESPONSE_TIMEOUT_SECONDS,
     RESPONSE_TIMEOUT,
     RESPONSE_YES,
     SUBENTRY_TYPE_CONVERSATION,
     TRANSPORT_ALEXA_DEVICES,
     TRANSPORT_ALEXA_MEDIA,
 )
+
+pytestmark = pytest.mark.usefixtures("notification_helper")
 
 
 def _conversation_entry(*, domain, title, data, options=None):
@@ -113,7 +122,7 @@ async def test_disabled_conversation_does_not_start(hass) -> None:
     hass.bus.async_fire("doorbell")
     await hass.async_block_till_done()
 
-    assert hass.states.get(INPUT_TEXT_ENTITY) is None
+    assert hass.states.get(INPUT_TEXT_ENTITY).state == "unknown"
 
     subentry = next(iter(entry.subentries.values()))
     hass.config_entries.async_update_subentry(
@@ -124,7 +133,7 @@ async def test_disabled_conversation_does_not_start(hass) -> None:
     await hass.async_block_till_done()
 
     assert len(launches) == 1
-    assert hass.states.get(INPUT_TEXT_ENTITY) is not None
+    assert hass.states.get(INPUT_TEXT_ENTITY).state != "unknown"
     await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -1005,12 +1014,14 @@ async def test_removed_active_question_times_out_before_next(hass) -> None:
     hass.bus.async_fire("door")
     hass.bus.async_fire("window")
     await hass.async_block_till_done()
-    coordinator = hass.data[DOMAIN]["coordinator"]
-    event_id = coordinator.active.event_id
     hass.config_entries.async_remove_subentry(entry, "door")
     await hass.async_block_till_done()
     assert len(launches) == 1
-    await coordinator.async_handle_timeout(event_id)
+    async_fire_time_changed(
+        hass,
+        dt_util.utcnow() + timedelta(seconds=RESPONSE_TIMEOUT_SECONDS),
+    )
+    await hass.async_block_till_done()
     assert [call[CONF_DEVICE_ID] for call in launches] == ["door", "window"]
     await hass.config_entries.async_unload(entry.entry_id)
 

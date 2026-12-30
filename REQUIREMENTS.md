@@ -22,7 +22,7 @@
 - Keep only one request active per conversation and queue subsequent triggers until the response or timeout.
 - Evaluate optional trigger conditions before queueing a conversation. Do not start it unless all configured conditions pass.
 - If no response arrives within three minutes, notify the user and continue the queue.
-- Do not require the user to create YAML, helpers, scripts, blueprints, or automations.
+- Do not require the user to create YAML, scripts, blueprints, or automations. The only required helper is the `input_text.alexa_actionable_notification` of the Alexa Actionable Notifications setup.
 
 ## Non-goals for the MVP
 

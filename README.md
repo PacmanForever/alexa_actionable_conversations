@@ -16,6 +16,7 @@ Create Home Assistant conversations in the UI using [Alexa Actionable Notificati
 
 - Home Assistant 2026.6.0 or newer.
 - [Alexa Actionable Notifications](https://github.com/keatontaylor/alexa-actions) installed and fully configured, including its Alexa skill and backend. This integration will not work until that setup is complete.
+- The `input_text.alexa_actionable_notification` helper from that setup, with a maximum length of 255 (see [below](#required-input_text-helper)).
 - One supported Alexa launch method:
   - **[Alexa Media Player](https://github.com/alandtse/alexa_media_player) (Custom Integration)**: install and configure it, then select an individual Echo entity. Speaker groups are not selectable. The Alexa Actionable Notifications skill ID is configured once in the integration's shared Alexa settings.
   - **[Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/) (Native Integration)**: configure it, provide the shared skill invocation name, and select a device for each conversation. [Alexa Media Player](https://github.com/alandtse/alexa_media_player) is not required for this option.
@@ -31,13 +32,24 @@ These are two alternative ways to tell an Alexa device to open the same Alexa Ac
 
 Both options only launch the skill. The Alexa Actionable Notifications skill and backend handle the question and send its response back to Home Assistant, where this integration runs the configured actions and optional continuation.
 
-### No extra script or input_text helper needed
+### Required `input_text` helper
 
-You do **not** need to create the upstream `Activate Alexa Actionable Notification` script, an `input_text.alexa_actionable_notification` helper, a blueprint, or an automation to use this integration. The integration prepares the notification state itself, launches the skill using the selected Alexa transport, and routes the skill's `alexa_actionable_notification` response event to the configured yes/no actions. Each question has a unique event ID so its response is matched to the right conversation.
+The integration writes each question to `input_text.alexa_actionable_notification`, where the Alexa Actionable Notifications backend reads it. You normally created this helper while [setting up the skill](https://github.com/keatontaylor/alexa-actions/blob/master/docs/home-assistant.md#install-the-helper-and-script). If you did not, add it to `configuration.yaml` and restart Home Assistant:
 
-If `input_text.alexa_actionable_notification` already exists and its `input_text.set_value` service is available, the integration updates it using that service. Otherwise, it publishes the state directly in Home Assistant under that entity ID for the Alexa Actionable Notifications backend to read. You may keep an existing helper, but do not need to create one just for this integration.
+```yaml
+input_text:
+  alexa_actionable_notification:
+    name: Alexa Actionable Notification Holder
+    max: 255
+```
 
-The upstream script and helper are still useful if you want to launch Alexa Actionable Notifications yourself from a separate Home Assistant automation or script, outside this integration.
+You can also create it as a **Text** helper under **Settings > Devices & services > Helpers**. Its entity ID must be `input_text.alexa_actionable_notification`, and you must raise the maximum length to 255 because the default is 100.
+
+If the helper is missing, unavailable, or does not accept the question, Alexa is not launched and Home Assistant shows a notification.
+
+You do **not** need to create the upstream `Activate Alexa Actionable Notification` script, a blueprint, or an automation to use this integration. The integration prepares the notification state itself, launches the skill using the selected Alexa transport, and routes the skill's `alexa_actionable_notification` response event to the configured yes/no actions. Each question has a unique event ID so its response is matched to the right conversation.
+
+The upstream script is still useful if you want to launch Alexa Actionable Notifications yourself from a separate Home Assistant automation or script, outside this integration.
 
 ## Acknowledgements
 

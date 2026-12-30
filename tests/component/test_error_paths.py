@@ -38,6 +38,8 @@ from custom_components.alexa_actionable_conversations.const import (
     TRANSPORT_ALEXA_MEDIA,
 )
 
+pytestmark = pytest.mark.usefixtures("notification_helper")
+
 
 def _config(**overrides):
     """Return a valid Alexa Devices conversation config."""
@@ -286,7 +288,7 @@ async def test_template_error_does_not_launch_question(hass) -> None:
         hass.bus.async_fire("doorbell")
         await hass.async_block_till_done()
 
-    assert hass.states.get(INPUT_TEXT_ENTITY) is None
+    assert hass.states.get(INPUT_TEXT_ENTITY).state == "unknown"
     await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -302,8 +304,58 @@ async def test_oversized_question_creates_notification(hass) -> None:
         hass.bus.async_fire("doorbell")
         await hass.async_block_till_done()
 
-    assert hass.states.get(INPUT_TEXT_ENTITY) is None
+    assert hass.states.get(INPUT_TEXT_ENTITY).state == "unknown"
     notify.assert_called_once()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("helper_state", [None, "unavailable"])
+async def test_missing_helper_does_not_launch_question(hass, helper_state) -> None:
+    """Report a missing helper, including the restored state of a removed one."""
+    launches = []
+    hass.services.async_register(
+        "alexa_devices", "send_text_command", lambda call: launches.append(call.data)
+    )
+    entry = _entry()
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    if helper_state is None:
+        hass.states.async_remove(INPUT_TEXT_ENTITY)
+    else:
+        hass.states.async_set(INPUT_TEXT_ENTITY, helper_state, {"restored": True})
+
+    with patch(
+        "custom_components.alexa_actionable_conversations.persistent_notification.async_create"
+    ) as notify:
+        hass.bus.async_fire("doorbell")
+        await hass.async_block_till_done()
+
+    assert not launches
+    assert "missing or unavailable" in str(notify.call_args)
+    assert hass.data[DOMAIN]["coordinator"].active is None
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("notification_helper", [100], indirect=True)
+async def test_question_rejected_by_helper_is_not_launched(hass) -> None:
+    """Do not launch Alexa if a short helper silently discards the question."""
+    launches = []
+    hass.services.async_register(
+        "alexa_devices", "send_text_command", lambda call: launches.append(call.data)
+    )
+    entry = _entry(**{CONF_QUESTION: "Should I turn on the light? " * 3})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+
+    with patch(
+        "custom_components.alexa_actionable_conversations.persistent_notification.async_create"
+    ) as notify:
+        hass.bus.async_fire("doorbell")
+        await hass.async_block_till_done()
+
+    assert not launches
+    assert "did not accept the question" in str(notify.call_args)
+    assert hass.data[DOMAIN]["coordinator"].active is None
     await hass.config_entries.async_unload(entry.entry_id)
 
 

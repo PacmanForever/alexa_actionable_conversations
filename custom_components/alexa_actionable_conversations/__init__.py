@@ -5,13 +5,14 @@ from __future__ import annotations
 import asyncio
 from collections import deque
 from dataclasses import dataclass
+from datetime import datetime
 import logging
 from typing import Any, Callable
 from uuid import uuid4
 
 from homeassistant import config_entries
 from homeassistant.components import media_player, persistent_notification
-from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE
 from homeassistant.core import Context, Event, HomeAssistant
 from homeassistant.exceptions import ConfigEntryError, HomeAssistantError, TemplateError
 from homeassistant.helpers import condition, script, trigger
@@ -533,27 +534,37 @@ class _Coordinator:
             chain.started_questions += 1
             self.active = _ActiveQuestion(question, event_id)
             try:
-                if (
-                    self.hass.states.get(INPUT_TEXT_ENTITY) is not None
-                    and self.hass.services.has_service("input_text", "set_value")
-                ):
-                    await self.hass.services.async_call(
-                        "input_text",
-                        "set_value",
-                        {"entity_id": INPUT_TEXT_ENTITY, "value": state},
-                        blocking=True,
-                        context=question.context,
+                helper = self.hass.states.get(INPUT_TEXT_ENTITY)
+                # A removed helper can linger as a restored, unavailable state.
+                if helper is None or helper.state == STATE_UNAVAILABLE:
+                    raise HomeAssistantError(
+                        f"The {INPUT_TEXT_ENTITY} helper is missing or unavailable. "
+                        "Create it with a maximum length of 255 characters."
                     )
-                else:
-                    self.hass.states.async_set(INPUT_TEXT_ENTITY, state)
+                await self.hass.services.async_call(
+                    "input_text",
+                    "set_value",
+                    {"entity_id": INPUT_TEXT_ENTITY, "value": state},
+                    blocking=True,
+                    context=question.context,
+                )
                 if self.active is None or self.active.event_id != event_id:
                     continue
+                # input_text only logs a warning when it rejects a value.
+                helper = self.hass.states.get(INPUT_TEXT_ENTITY)
+                if helper is None or helper.state != state:
+                    raise HomeAssistantError(
+                        f"The {INPUT_TEXT_ENTITY} helper did not accept the question. "
+                        "Check that its maximum length is 255 characters."
+                    )
+
+                async def _async_timeout(_now: datetime) -> None:
+                    await self.async_handle_timeout(event_id)
+
                 self.cancel_timeout = async_call_later(
                     self.hass,
                     RESPONSE_TIMEOUT_SECONDS,
-                    lambda _now: self.hass.async_create_task(
-                        self.async_handle_timeout(event_id)
-                    ),
+                    _async_timeout,
                 )
                 self.active.launched = True
                 await conversation.async_launch(question.context)
