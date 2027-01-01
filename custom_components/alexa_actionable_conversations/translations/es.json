@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Elige el método de Alexa",
-        "description": "Elige el grupo que quieres crear.",
+        "description": "Elige el grupo que quieres crear. El helper `input_text.alexa_actionable_notification` es necesario tanto para Alexa Devices como para Alexa Media Player.",
         "data": {
           "transport": "Método de Alexa"
         }

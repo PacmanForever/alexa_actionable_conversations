@@ -1,9 +1,15 @@
 # Alexa Actionable Conversations changelog
 
+## 0.11.1
+
+- Give users one minute to respond after the Alexa skill launches.
+- Clarify that the `input_text.alexa_actionable_notification` helper is required for both Alexa launch transports.
+
 ## 0.11.0
 
 - **Breaking:** require the `input_text.alexa_actionable_notification` helper and write every question through `input_text.set_value`. Show a notification instead of launching Alexa when the helper is missing, unavailable, or rejects the question.
 - Fix the response timeout never firing, which left later conversations queued until a restart.
+- Start the one-minute no-response timeout after the Alexa skill launches.
 
 ## 0.10.2
 

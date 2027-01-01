@@ -1026,6 +1026,54 @@ async def test_removed_active_question_times_out_before_next(hass) -> None:
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_response_timeout_starts_after_skill_launch(hass) -> None:
+    """Do not count skill launch time against the response timeout."""
+    launch_started = asyncio.Event()
+    release_launch = asyncio.Event()
+
+    async def launch(call):
+        launch_started.set()
+        await release_launch.wait()
+
+    hass.services.async_register("alexa_devices", "send_text_command", launch)
+    entry = _conversation_entry(
+        domain=DOMAIN,
+        title="Doorbell",
+        data={
+            CONF_NAME: "Doorbell",
+            CONF_TRIGGERS: [{"platform": "event", "event_type": "doorbell"}],
+            CONF_QUESTION: "Should I turn on the light?",
+            CONF_DEVICE_ID: "alexa-device",
+            CONF_YES_ACTIONS: [],
+            CONF_NO_ACTIONS: [],
+        },
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    coordinator = hass.data[DOMAIN]["coordinator"]
+    hass.bus.async_fire("doorbell")
+    await asyncio.wait_for(launch_started.wait(), 1)
+
+    async_fire_time_changed(
+        hass,
+        dt_util.utcnow() + timedelta(seconds=RESPONSE_TIMEOUT_SECONDS),
+    )
+    await asyncio.sleep(0)
+    assert coordinator.active is not None
+
+    release_launch.set()
+    await hass.async_block_till_done()
+    assert coordinator.active is not None
+
+    async_fire_time_changed(
+        hass,
+        dt_util.utcnow() + timedelta(seconds=RESPONSE_TIMEOUT_SECONDS),
+    )
+    await hass.async_block_till_done()
+    assert coordinator.active is None
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_event_trigger_launches_question_and_runs_yes_action(hass) -> None:
     """Launch AAN on a trigger, then run its configured yes action."""
     calls = []

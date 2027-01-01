@@ -45,6 +45,8 @@ input_text:
 
 You can also create it as a **Text** helper under **Settings > Devices & services > Helpers**. Its entity ID must be `input_text.alexa_actionable_notification`, and you must raise the maximum length to 255 because the default is 100.
 
+This helper is required for both Alexa Devices and Alexa Media Player. The selected transport only changes how the skill is launched.
+
 If the helper is missing, unavailable, or does not accept the question, Alexa is not launched and Home Assistant shows a notification.
 
 You do **not** need to create the upstream `Activate Alexa Actionable Notification` script, a blueprint, or an automation to use this integration. The integration prepares the notification state itself, launches the skill using the selected Alexa transport, and routes the skill's `alexa_actionable_notification` response event to the configured yes/no actions. Each question has a unique event ID so its response is matched to the right conversation.

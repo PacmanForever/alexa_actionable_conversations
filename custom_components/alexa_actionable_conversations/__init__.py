@@ -558,6 +558,11 @@ class _Coordinator:
                         "Check that its maximum length is 255 characters."
                     )
 
+                self.active.launched = True
+                await conversation.async_launch(question.context)
+                if self.active is None or self.active.event_id != event_id:
+                    continue
+
                 async def _async_timeout(_now: datetime) -> None:
                     await self.async_handle_timeout(event_id)
 
@@ -566,8 +571,6 @@ class _Coordinator:
                     RESPONSE_TIMEOUT_SECONDS,
                     _async_timeout,
                 )
-                self.active.launched = True
-                await conversation.async_launch(question.context)
             except HomeAssistantError as err:
                 _LOGGER.exception(
                     "Could not prepare or launch Alexa conversation %s",

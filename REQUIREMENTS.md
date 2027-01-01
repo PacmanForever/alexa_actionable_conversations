@@ -21,7 +21,7 @@
 - Route no-response, cancellation, and timeout through the no-response continuation, not the shared yes/no continuation.
 - Keep only one request active per conversation and queue subsequent triggers until the response or timeout.
 - Evaluate optional trigger conditions before queueing a conversation. Do not start it unless all configured conditions pass.
-- If no response arrives within three minutes, notify the user and continue the queue.
+- If no response arrives within one minute after Alexa launches the skill, notify the user and continue the queue.
 - Do not require the user to create YAML, scripts, blueprints, or automations. The only required helper is the `input_text.alexa_actionable_notification` of the Alexa Actionable Notifications setup.
 
 ## Non-goals for the MVP
